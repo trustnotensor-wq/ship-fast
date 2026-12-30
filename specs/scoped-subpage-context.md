@@ -1,0 +1,29 @@
+# Scoped subpage context
+
+## Scope
+
+Explicit page clauses in a multipage brief are supplied separately to each page's existing generation request. This isolates page requirements in the prompt; it does **not** invoke the dedicated story agent for subpages or prove that a model implements the requested behavior.
+
+[The resolver](../src/features/generation/server/scoped-page-intent.ts) accepts the current route, supplied routes and original brief. It recognizes exact route headings and unambiguous humanized route labels after a sentence, semicolon or newline boundary. It returns `explicit`, `unspecified` or `ambiguous` scope; explicit results contain verbatim `pageBrief` and its exact `sourceSpan`. Duplicate headings and ambiguous shared route labels do not produce an invented page brief. Story intent is local to the captured clause; a story request elsewhere does not convert Contact into a story.
+
+[Subpage orchestration](../src/features/generation/server/subpage-orchestration.ts) resolves each page against `['/', ...params.pages]`. For explicit scope only, it inserts a JSON requirements block after the original brief and before retrieved-media context. The block identifies the route, owned requirements and source span. Instructions require the full owned clause, treat other pages' clauses as navigation context, and preserve shared design, media, accessibility and global requirements. The complete original brief remains available.
+
+## Preserved behavior and limitations
+
+- Unspecified or ambiguous scope leaves the existing prompt unchanged. No page-specific requirements are guessed.
+- Existing parallel page generation, validation, media normalization, repairs and completion callbacks remain in use. This adds no model call or retrieval request.
+- Every subpage still uses the existing generic HTML generator. The resolver's story intent is not an execution-routing decision in this integration.
+- Parsing is deliberately limited to explicit headings derived from supplied routes. It is not a general natural-language page planner.
+- The final labelled clause includes subsequent unlabelled global instructions. A source span proves exact source segmentation, not that every sentence belongs exclusively to that page.
+- Prompt isolation does not prove complete content, working interactions, shared visual identity, story-runtime behavior or a latency target. No fresh provider or browser result after this prompt change is claimed here.
+
+## Evidence — 2026-09-25
+
+| Command                                                              | Observed result and attribution                                                                                                                                                                                                                                                                                                                                                                                                         |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rtk timeout 5 bun /tmp/verify-scoped-page-intent.ts`                | This session agent observed 23 scratch-resolver cases pass: actual Fieldwork, renamed/nested routes, reordered clauses, semicolon boundaries, duplicate Home labels, ambiguous leaf labels, explicit negatives and exact source spans. Only Fieldwork's Journal clause resolved to story intent.                                                                                                                                        |
+| `rtk timeout 5 bun /tmp/verify-scoped-page-intent-production.ts`     | Parent observed the same 23-case production-resolver fixture pass after porting.                                                                                                                                                                                                                                                                                                                                                        |
+| `rtk timeout 5 bun /tmp/verify-subpage-scoped-context.ts`            | This session agent observed copied actual orchestration pass with the real validation/media/head/interaction repair functions and mocked `generateText`: three Fieldwork pages, three completion callbacks, exact owned JSON spans, no foreign page requirements in those blocks. Five candidate calls plus two pre-port production comparisons established byte-identical unresolved prompts. Parent independently reran this fixture. |
+| `rtk timeout 5 bun /tmp/verify-subpage-scoped-context-production.ts` | Parent observed actual production orchestration pass after porting: three pages/callbacks, exact spans and unchanged unresolved messages. Its post-port baseline imports current production too; the independent pre-port equivalence evidence is the preceding scratch comparison.                                                                                                                                                     |
+
+Retained evidence: `/tmp/fieldwork-fresh-brief.txt`, `/tmp/fieldwork-scoped-page-intent.json`, `/tmp/subpage-scoped-context-result.json`. Scratch scripts and files are session evidence, not permanent test suites. Production integration is verified with controlled model responses; live model compliance and final rendered quality remain unverified.

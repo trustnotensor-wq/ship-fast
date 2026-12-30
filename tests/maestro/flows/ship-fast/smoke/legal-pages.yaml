@@ -1,0 +1,19 @@
+# Terms and Privacy are reachable and render their own content.
+appId: ship-fast
+url: ${BASE_URL}/terms
+env:
+  BASE_URL: http://localhost:3000
+tags:
+  - smoke
+  - anonymous
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      text: 'Terms of service'
+    timeout: 20000
+- openLink: ${BASE_URL}/privacy
+- extendedWaitUntil:
+    visible:
+      text: 'Privacy policy'
+    timeout: 20000

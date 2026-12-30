@@ -1,0 +1,170 @@
+# nodejs_22 (ABI 127) is required: isolated-vm (via @tanstack/ai-isolate-node)
+# ships prebuilt binaries only for abi127/abi137. Node 20 (abi115) has no
+# prebuild, so node-gyp-build falls back to `node-gyp rebuild`, which isn't
+# present in the nixpacks image -> build fails. Node 22 loads the shipped
+# linux-x64 glibc prebuild with zero compilation.
+# ffmpeg is required by Remotion for video rendering in the /api/video/trigger
+# route (showcase video generation).
+[phases.setup]
+nixPkgs = ["nodejs_22", "bun", "curl"]
+# `aptPkgs` is the real nixpacks key (Phase field `apt_pkgs`, camelCase).
+# The previous `[phases.apt]` block used `packages`, which is NOT a Phase
+# field -- serde has no deny_unknown_fields, so nixpacks dropped the entire
+# list silently and emitted `# apt phase / # noop`. Nothing below has ever
+# been installed: video capture died with `/bin/sh: 1: ffprobe: not found`.
+#
+# nixpacks hoists every phase's aptPkgs into one `RUN sudo apt-get install`
+# on the BUILD image, whose base is Ubuntu (nixpacks DEFAULT_BASE_IMAGE), so
+# aptPkgs and nixPkgs coexist. But `[start] runImage` + `onlyIncludeFiles`
+# copies ONLY the listed /app paths into the run image, discarding /usr, /lib
+# and /etc. Hence scripts/docker-stage-runtime-deps.sh, which copies the
+# binaries, their shared-library closure and the fonts into /app/.runtime.
+#
+# ffmpeg is required by the /api/video/trigger showcase render.
+# The libnss3/libgbm1/libasound2 group is Chromium's shared-library set for
+# Remotion's compositor (headless Chrome) and the capture browser.
+# fontconfig + fonts are required by that same render: the slim base ships
+# zero fonts, so generated sites render as tofu boxes without them.
+# fonts-noto-core covers ~65 scripts incl. all Indic; fonts-noto-cjk covers
+# CJK; fonts-noto-color-emoji covers emoji; fonts-liberation provides
+# Arial/Times metric fallbacks for sites that name those.
+aptPkgs = [
+  "ffmpeg",
+  "libnss3",
+  "libnspr4",
+  "libatk1.0-0t64",
+  "libatk-bridge2.0-0t64",
+  "libcups2t64",
+  "libdrm2",
+  "libxkbcommon0",
+  "libxcomposite1",
+  "libxdamage1",
+  "libxfixes3",
+  "libxrandr2",
+  "libgbm1",
+  "libasound2t64",
+  "libatspi2.0-0t64",
+  "fontconfig",
+  "fonts-liberation",
+  "fonts-noto-core",
+  "fonts-noto-cjk",
+  "fonts-noto-color-emoji",
+]
+
+[phases.install]
+onlyIncludeFiles = [
+  "package.json",
+  "bun.lock",
+  "patches",
+  "scripts/docker-stage-runtime-deps.sh",
+  "packages/ship-fast-aeo/package.json",
+  "packages/ship-fast-engine/package.json",
+  "packages/ship-fast-lakebed/package.json",
+]
+cacheDirectories = ["/root/.bun/install/cache"]
+cmds = [
+  # Native modules (isolated-vm, bufferutil, utf-8-validate) ship linux-x64
+  # prebuilds — no compilation needed. Gallery screenshots and clone capture
+  # use the shared Browserless fleet; keep browser binaries out of this image:
+  # local Chrome dominated cold deploys.
+  "bun install --no-save",
+  # Install Playwright chromium for the /api/video/trigger route (showcase
+  # video capture). Browsers are installed to ./pw-browsers so they're
+  # included in the runtime image via onlyIncludeFiles.
+  "PLAYWRIGHT_BROWSERS_PATH=pw-browsers bunx playwright install chromium",
+]
+
+[phases.build]
+# Image build is NETWORK-FREE and DETERMINISTIC: no Convex deploy, no
+# sourcemap upload. Convex functions deploy via .github/workflows/deploy-convex.yml
+# when convex/** changes -- the frontend consumes the already-deployed API.
+# Sourcemaps are uploaded by .github/workflows/build-image.yml after the image
+# is pushed+deployed (extracted from the built image) -- failure never blocks
+# app availability.
+cmds = [
+  # Stage 1: config verification.
+  "sh -c 'echo \"[timing] verify start: $(date +%s)\"; VERIFY_CMD=\"bun run verify:config-drift\"; if [ \"$STAGING\" = \"true\" ]; then VERIFY_CMD=\"bun run verify:config-drift --staging\"; fi; $VERIFY_CMD && echo \"[timing] verify end: $(date +%s)\"'",
+  # Stage 2: Vite production build.
+  # .git is intentionally not in onlyIncludeFiles (lean, secure image), so
+  # this stage cannot shell out to git for a release SHA. The [start] phase's
+  # cmd already sets RELEASE_SHA from Dokploy-provided env before the app
+  # ever calls resolveReleaseIdentifier(), so its .output/release-sha file
+  # fallback is unreachable here — nothing needs to bake it into the image.
+  "sh -c 'echo \"[timing] vite-build start: $(date +%s)\"; NODE_ENV=production bun run build && test -f .output/server/index.mjs && echo \"[timing] vite-build end: $(date +%s)\"'",
+]
+
+[phases.runtime-deps]
+dependsOn = ["build"]
+cmds = [
+  "sh -c 'echo \"[timing] runtime-deps start: $(date +%s)\"; rm -rf /tmp/ship-fast-runtime && mkdir -p /tmp/ship-fast-runtime/packages'",
+  "sh -c 'cp package.json bun.lock /tmp/ship-fast-runtime/ && cp -R patches /tmp/ship-fast-runtime/ && for package in packages/*; do test -f \"$package/package.json\" || continue; mkdir -p \"/tmp/ship-fast-runtime/$package\"; cp \"$package/package.json\" \"/tmp/ship-fast-runtime/$package/\"; done'",
+  # No bun.lock in the runtime install — it resolves fresh. That drifts
+  # versions vs the build install, so the workspace links it creates under
+  # /tmp/ship-fast-runtime/packages/*/node_modules must be copied back over
+  # the baked ones — otherwise they dangle ("Cannot find package @remotion").
+  "sh -c 'cd /tmp/ship-fast-runtime && rm -f bun.lock && CI=false bun install --production'",
+  "sh -c 'for package in /tmp/ship-fast-runtime/packages/*; do name=$(basename $package); test -d \"$package/node_modules\" && { rm -rf \"packages/$name/node_modules\"; cp -R \"$package/node_modules\" \"packages/$name/\"; }; done; true'",
+  "sh -c 'mv node_modules /tmp/ship-fast-build-node_modules && mv /tmp/ship-fast-runtime/node_modules ./node_modules && du -sh node_modules .output && echo \"[timing] runtime-deps end: $(date +%s)\"'",
+  # Copy ffmpeg/ffprobe, their shared-library closure, and the fonts into
+  # /app/.runtime so [start] onlyIncludeFiles carries them into the run image.
+  # Self-verifying: fails the build if a binary or codec is missing.
+  "sh -c 'echo \"[timing] stage-runtime-deps start: $(date +%s)\"; chmod +x scripts/docker-stage-runtime-deps.sh && sh scripts/docker-stage-runtime-deps.sh && echo \"[timing] stage-runtime-deps end: $(date +%s)\"'",
+]
+# Source maps: `bun run build` (package.json) ends with
+# scripts/sourcemap-stash.mjs, which MOVES .output/public/**/*.map to
+# .output/sourcemaps. Maps therefore stay in the image for the CI LogRocket
+# upload (build-image.yml extracts .output) but are no longer served from the
+# public dir. Do NOT delete them outright: that was tried once (formerly
+# Stage 3) and a stale nitro asset-manifest entry broke /generate. Moving is
+# safe because the nitro node asset reader treats a missing file as a 404.
+
+# Run under node, not bun: the nitro preset is `nodeServer` (see vite.config.ts)
+# and isolated-vm is a native V8 addon. Bun uses JavaScriptCore, so requiring
+# isolated-vm under bun fails with ERR_DLOPEN_FAILED (missing v8:: symbols),
+# crashing inline-edit code-mode at runtime. node loads the V8 prebuild fine.
+#
+# Logging env (set in the Dokploy/deployment env, passed through to node):
+#   LOG_LEVEL                    min level: debug|info|warn|error (default: info)
+# The logger writes JSON lines to stdout only. See src/lib/logger.ts.
+# These packages were previously installed by the [start] command, which ran
+# `apt-get update && apt-get install` on EVERY container start. That cost
+# 28-54s of cold boot (measured: container StartedAt -> "Listening on" 3000),
+# because apt hit the Debian mirrors and unpacked ffmpeg plus the large Noto
+# CJK/emoji fonts on each boot, and network variance made it swing ~2x.
+# installed once per IMAGE instead of once per container. The packages are not
+# lost: scripts/docker-stage-runtime-deps.sh copies them into /app/.runtime at
+# build time and [start] carries that directory into the run image.
+# ffmpeg is required by Remotion for video rendering in /api/video/trigger.
+# The libnss3/libgbm1/libasound2 group is Chromium's shared-library set for
+# the Playwright capture in packages/ship-fast-video.
+# fontconfig + fonts are required by that same capture: the slim base ships zero
+# fonts, so generated sites render as tofu boxes without them.
+# fonts-noto-core covers ~65 scripts incl. all Indic; fonts-noto-cjk covers CJK;
+# fonts-noto-color-emoji covers emoji; fonts-liberation provides Arial/Times
+# metric fallbacks for sites that name those.
+[start]
+# trixie (glibc 2.41), not bookworm (2.36): the apt packages below install on
+# the Ubuntu Noble build image (glibc 2.39), and their staged libs under
+# /app/.runtime/lib require GLIBC_2.38+. On bookworm they fail to load, and a
+# staged libc.so.6 shadows the run image's libc, crashing node at boot (exit
+# 127). docker-stage-runtime-deps.sh excludes the glibc family so the run
+# image's own newer libc is always used.
+runImage = "node:22-trixie-slim"
+onlyIncludeFiles = [
+  ".output",
+  ".runtime",
+  "node_modules",
+  "package.json",
+  "packages",
+  "pw-browsers",
+]
+# `.runtime` is in onlyIncludeFiles because nixpacks copies ONLY the listed
+# /app paths into the run image. PATH/LD_LIBRARY_PATH/FONTCONFIG_PATH must be
+# set inline in `cmd` rather than via ENV: nixpacks' StartPhase supports only
+# cmd / runImage / onlyIncludeFiles / user. The app spawns `tsx` for the
+# render script with `env: process.env`, so children inherit these too.
+#
+# Installing at build time rather than in this command is what keeps cold boot
+# at ~0s: the old `[start]` cmd ran `apt-get update && apt-get install ffmpeg
+# ... fonts-noto-cjk` on EVERY container start, costing 28-54s per cold boot.
+cmd = 'PATH=/app/.runtime/bin:$PATH LD_LIBRARY_PATH=/app/.runtime/lib:$LD_LIBRARY_PATH FONTCONFIG_PATH=/app/.runtime/etc/fonts XDG_DATA_HOME=/app/.runtime/share RELEASE_SHA=${RELEASE_SHA:-${SOURCE_COMMIT:-${GIT_COMMIT_SHA:-${COMMIT_SHA:-unknown}}}} PLAYWRIGHT_BROWSERS_PATH=/app/pw-browsers NODE_ENV=production node .output/server/index.mjs'

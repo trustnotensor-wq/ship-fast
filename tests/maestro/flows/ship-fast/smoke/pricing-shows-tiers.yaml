@@ -1,0 +1,27 @@
+# Pricing presents both tiers with the authoritative prices.
+#
+# Asserts the prices rather than the plan CTAs. The CTAs sit below the fold and
+# Maestro's assertVisible does not scroll; driving them with scrollUntilVisible
+# worked but flaked intermittently (~1 run in 4), which is not worth it for a
+# smoke check. The Pro CTA is exercised where it matters — in the billing tier,
+# which clicks it rather than merely observing it.
+#
+# Prices are deliberately literal: ₹999 is the authoritative Pro price in the
+# product spec, so a silent change to it should fail this test.
+appId: ship-fast
+url: ${BASE_URL}/pricing
+env:
+  BASE_URL: http://localhost:3000
+tags:
+  - smoke
+  - anonymous
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      text: '₹999'
+    timeout: 30000
+- assertVisible:
+    text: '₹0'
+- assertVisible:
+    text: 'Pro'

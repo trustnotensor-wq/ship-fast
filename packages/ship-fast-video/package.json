@@ -1,0 +1,33 @@
+{
+  "name": "@ship-fast/video",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./render": "./src/render-pipeline.ts",
+    "./linkedin": "./src/linkedin-client.ts"
+  },
+  "scripts": {
+    "render": "remotion render GenerationShowcaseVertical out/showcase.mp4",
+    "render:script": "bun run src/render-pipeline.ts"
+  },
+  "dependencies": {
+    "@remotion/bundler": "^4.0.532",
+    "@remotion/cli": "^4.0.532",
+    "@remotion/renderer": "^4.0.532",
+    "@ship-fast/engine": "workspace:*",
+    "convex": "^1.46.0",
+    "playwright": "^1.63.0",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "remotion": "^4.0.532",
+    "zod": "^4.6.5",
+    "@typesafe-ai/sdk": "^0.6.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.0.2"
+  }
+}

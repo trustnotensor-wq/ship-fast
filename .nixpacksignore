@@ -1,0 +1,22 @@
+.git
+tests
+docs
+.vscode
+.claude
+.cursor
+.devin
+.agents
+
+# Credentials must never enter an image layer. `.pixel/actions.jsonl` stores
+# tokenised git remote URLs in plaintext; it is gitignored but the build
+# context is the whole working tree, so it has to be excluded here too.
+.pixel
+.env*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+*.md
+!README.md

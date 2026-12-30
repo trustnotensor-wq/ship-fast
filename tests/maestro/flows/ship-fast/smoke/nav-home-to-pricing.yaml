@@ -1,0 +1,31 @@
+# A visitor can reach pricing from the homepage and see the Pro plan there.
+#
+# The generated flow this replaces tapped "Pricing" and then asserted that
+# "Pricing" was still visible — which passes even when navigation never
+# happened. This asserts facts that are only true on the destination page.
+#
+# Asserts the price, which only exists on the destination. Deliberately does
+# NOT scroll to the plan CTA: that scroll proved intermittently flaky here and
+# adds no coverage, because pricing-shows-tiers already asserts the CTA on a
+# direct page load.
+appId: ship-fast
+url: ${BASE_URL}
+env:
+  BASE_URL: http://localhost:3000
+tags:
+  - smoke
+  - anonymous
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      text: 'Pricing'
+    timeout: 20000
+- tapOn:
+    text: 'Pricing'
+- extendedWaitUntil:
+    visible:
+      text: '₹999'
+    timeout: 20000
+- assertVisible:
+    text: 'Pro'

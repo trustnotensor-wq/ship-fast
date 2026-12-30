@@ -1,0 +1,4 @@
+# Exported judgments carry dev/staging user briefs and screenshots —
+# regenerate with export-judgments.ts, never commit them.
+*
+!.gitignore

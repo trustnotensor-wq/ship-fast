@@ -1,0 +1,128 @@
+@import url('./space-shell.css');
+@import url('./liquid-glass-button.css');
+@import url('./animations.css');
+
+:root {
+  --homepage-track-max: 1200px;
+  --homepage-track-gutter: 48px;
+  --chart-1: 217 70% 59%;
+  --chart-2: 27 87% 67%;
+  --chart-3: 45 93% 47%;
+  --chart-4: 315 78% 73%;
+  --chart-5: 171 77% 64%;
+  --font-sans: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Global scrollbar styles */
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track,
+*::-webkit-scrollbar-track-piece {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  background-clip: content-box;
+}
+
+/* Screen reader only */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+/* ---------------------------------------------------------------------------
+   View Transitions — smooth cross-fade / morph for route changes.
+   The browser snapshots the old DOM, runs the update callback, snapshots
+   the new DOM, then animates between them. These rules define the easing
+   and duration. Without them the default is a 250ms snap which still jumps.
+   ------------------------------------------------------------------------- */
+
+/* What shows through while both page snapshots are part-transparent (the
+   cross-fade below blends them with `normal`, not `plus-lighter`): the
+   app's own dark base instead of the browser's white canvas, which read as
+   a white veil over every page change. */
+::view-transition {
+  background-color: rgb(7 7 16);
+}
+
+/* Root-level defaults: a polished cross-fade with a subtle scale, so
+   pages feel like they ease into place rather than hard-cutting. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 320ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  /* mix-blend-mode normal keeps both snapshots opaque so we get a true
+     cross-fade instead of a double-exposure ghost. */
+  mix-blend-mode: normal;
+}
+
+html:has([data-gallery-shared-card])::view-transition-old(root),
+html:has([data-gallery-shared-card])::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(gallery-card) {
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(0.22, 0.72, 0.2, 1);
+}
+
+::view-transition-old(root) {
+  /* Old page fades out + scales down very slightly (recedes). */
+  animation-name: vt-fade-out;
+}
+
+::view-transition-new(root) {
+  /* New page fades in + scales up very slightly (approaches). */
+  animation-name: vt-fade-in;
+}
+
+@keyframes vt-fade-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+}
+
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+    transform: scale(1.015);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Reduced motion: disable the animation entirely so the transition
+   is instant for users who opted out. The DOM still updates — only
+   the visual animation is skipped. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}

@@ -1,0 +1,85 @@
+name: Integration Journeys
+
+on:
+  push:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+  # The image-detection step reads the Build Image workflow's runs to decide
+  # whether this commit should have produced one. Without this the `gh api` call
+  # 403s ("Resource not accessible by integration") and the step fails.
+  actions: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  staging:
+    name: Staging release and public routes
+    if: github.ref_name == 'develop'
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 15
+    steps:
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: latest
+
+      - name: Decide whether this commit should have produced a new image
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_RELEASE: ${{ github.sha }}
+        run: |
+          # build-image.yml declares a `paths:` filter (src/**, server/**,
+          # packages/**, patches/**, bun.lock, package.json, tsconfig*, vite.config*). A
+          # commit touching only convex/**, docs/** or .github/** produces an
+          # IDENTICAL image, so NO Build Image run is created for its SHA at
+          # all. Waiting for staging to serve that SHA then always times out --
+          # a false negative that fails every Convex-only PR.
+          #
+          # So rather than reasoning about paths, just ask: does a Build Image
+          # run for this SHA show up? If one appears, wait for staging to serve
+          # it. If none appears within the grace window, the change provably
+          # did not affect the image and staging is serving the right code.
+          for attempt in $(seq 1 12); do
+            COUNT=$(gh api "repos/${{ github.repository }}/actions/workflows/build-image.yml/runs?branch=develop&per_page=20" \
+              --jq "[.workflow_runs[] | select(.head_sha == \"$EXPECTED_RELEASE\")] | length")
+            if [ "${COUNT:-0}" -gt 0 ]; then
+              echo "Build Image run found for $EXPECTED_RELEASE -- expecting staging to roll."
+              echo "needs_image=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "No Build Image run for $EXPECTED_RELEASE -- convex/docs/CI-only change, image unchanged."
+          echo "needs_image=false" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for the exact release
+        if: steps.build.outputs.needs_image == 'true'
+        env:
+          STAGING_URL: ${{ secrets.STAGING_URL || 'https://staging.ship-fast.ai' }}
+          EXPECTED_RELEASE: ${{ github.sha }}
+        run: |
+          # New pipeline: CI build+push (~3min) -> Dokploy webhook -> pull+start.
+          # ~90 x 5s covers the full chain plus slack; was 60 x 5s.
+          for attempt in $(seq 1 90); do
+            release=$(curl -fsS --max-time 5 "$STAGING_URL/api/health" | bun -e "const body = await Bun.stdin.json(); process.stdout.write(body.release ?? '')" || true)
+            if [ "$release" = "$EXPECTED_RELEASE" ]; then
+              echo "Staging is serving $EXPECTED_RELEASE"
+              exit 0
+            fi
+            echo "Attempt $attempt: serving ${release:-unknown}; waiting for $EXPECTED_RELEASE"
+            sleep 5
+          done
+          echo "::error::Staging never served release $EXPECTED_RELEASE"
+          exit 1
+
+      - name: Verify public routes
+        env:
+          STAGING_URL: ${{ secrets.STAGING_URL || 'https://staging.ship-fast.ai' }}
+        run: |
+          curl -fsS --max-time 10 "$STAGING_URL/api/health" >/dev/null
+          curl -fsS --max-time 10 "$STAGING_URL/" >/dev/null
+          curl -fsS --max-time 10 "$STAGING_URL/pricing" >/dev/null

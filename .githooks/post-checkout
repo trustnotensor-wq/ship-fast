@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# post-checkout: ensure every collaborator has Pixel and this repo is
+# pixel-ready. Best-effort — a missing tool must never break a checkout.
+# $1 = previous HEAD, $2 = new HEAD, $3 = 1 for branch checkout / 0 for file checkout.
+
+# 1. Binary missing → install it (writes ~/.local/bin/pixel, no sudo).
+if ! command -v pixel >/dev/null 2>&1; then
+  echo "[post-checkout] pixel not found — installing..."
+  if command -v curl >/dev/null 2>&1 && \
+     curl -fsSL https://github.com/Pixel-CLI/pixel/releases/latest/download/install.sh | sh; then
+    export PATH="$HOME/.local/bin:$PATH"
+  else
+    echo "[post-checkout] pixel install failed — install manually:" >&2
+    echo "  curl -fsSL https://github.com/Pixel-CLI/pixel/releases/latest/download/install.sh | sh" >&2
+    exit 0
+  fi
+fi
+
+command -v pixel >/dev/null 2>&1 || exit 0
+
+# 2. Repo-local integrations (agent settings + info/exclude) — idempotent.
+#    The AGENTS.md retrieval block is committed, so this is a no-op for edits.
+pixel install --repo . >/dev/null 2>&1 || true
+
+# 3. Index + graph + warm daemon for this checkout.
+pixel prepare-repo . >/dev/null 2>&1 || pixel build-index . >/dev/null 2>&1 || true

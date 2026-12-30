@@ -1,0 +1,49 @@
+{
+  "status": "observed",
+  "originalUrl": "http://localhost:3000/generate/kh7bhbmntzevnpnrmjx4r78mmn8fkbn6",
+  "type": "stock-media-verification",
+  "images": [
+    {
+      "src": "https://images.pexels.com/photos/14013575/pexels-photo-14013575.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+      "width": 867,
+      "complete": true
+    },
+    {
+      "src": "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?ixid=fixture",
+      "width": 2560,
+      "complete": true
+    },
+    {
+      "src": "https://images.pexels.com/photos/14013575/pexels-photo-14013575.jpeg?auto=compress&cs=tinysrgb&h=650&w=940",
+      "width": 867,
+      "complete": true
+    },
+    {
+      "src": "https://placeholdr.dev/100x100/dynamic",
+      "width": 0,
+      "complete": true
+    }
+  ],
+  "videos": [
+    {
+      "src": "https://videos.pexels.com/video-files/38978881/16582760_1080_1920_60fps.mp4",
+      "readyState": 4
+    },
+    {
+      "src": "https://example.com/disallowed.mp4",
+      "readyState": 0,
+      "error": 4
+    }
+  ],
+  "violations": [
+    {
+      "directive": "img-src",
+      "url": "https://placeholdr.dev/100x100/dynamic"
+    },
+    {
+      "directive": "media-src",
+      "url": "https://example.com/disallowed.mp4"
+    }
+  ],
+  "errors": []
+}

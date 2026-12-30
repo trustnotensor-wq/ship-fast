@@ -1,0 +1,76 @@
+name: Deploy Convex
+
+# Deploys Convex functions SEPARATELY from the web image build so the image
+# build stays network-free and fast. The frontend consumes the already-deployed
+# API. Runs when convex/** changes on main/develop, or manually via workflow_dispatch.
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'convex/**'
+      - '.github/workflows/deploy-convex.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-convex-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy Convex functions
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 5
+    steps:
+      # Refuse to run on any branch this workflow does not have an explicit
+      # deploy key for. Without this, a new long-lived branch added to the
+      # trigger list would silently inherit whichever key the last `else`
+      # branch happened to select.
+      - name: Guard the deploy target
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          case "$REF_NAME" in
+            main|develop) echo "Deploy target: $REF_NAME" ;;
+            *) echo "::error::No Convex deploy key is mapped to '$REF_NAME'. Refusing to deploy."; exit 1 ;;
+          esac
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: latest
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      # One step per environment, each naming exactly one secret and having no
+      # fallback. The previous single step used
+      #   ${{ ref == 'main' && secrets.CONVEX_PRODUCTION_DEPLOY_KEY
+      #                     || secrets.CONVEX_STAGING_DEPLOY_KEY }}
+      # which was broken twice over: BOTH names were wrong (the repository
+      # secrets are CONVEX_DEPLOY_KEY_PRODUCTION / CONVEX_DEPLOY_KEY_STAGING),
+      # and `&&`/`||` is a value selector, not a branch guard — an empty or
+      # missing production secret is falsy, so a production deploy would fall
+      # straight through to the STAGING key and deploy main's functions to
+      # staging while reporting success. Never reintroduce that pattern for
+      # anything that selects a deployment target.
+      - name: Deploy Convex (production)
+        if: github.ref_name == 'main'
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY_PRODUCTION }}
+        run: bun run deploy:convex
+
+      - name: Deploy Convex (staging)
+        if: github.ref_name == 'develop'
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY_STAGING }}
+        run: bun run deploy:convex

@@ -1,0 +1,128 @@
+[
+  {
+    "id": "b01-store-sneakers",
+    "siteKind": "commerce",
+    "prompt": "Online store for limited-edition sneakers with product grid, sizes, drops calendar and cart"
+  },
+  {
+    "id": "b02-saas-dashboard",
+    "siteKind": "app",
+    "prompt": "Analytics dashboard app for e-commerce merchants: revenue charts, cohort retention, top products table"
+  },
+  {
+    "id": "b03-food-blog",
+    "siteKind": "content",
+    "prompt": "Recipe blog about weeknight Korean home cooking, featured recipe plus archive of posts"
+  },
+  {
+    "id": "b04-designer-portfolio",
+    "siteKind": "portfolio",
+    "prompt": "Portfolio for a freelance motion designer showing case studies, clients and a contact form"
+  },
+  {
+    "id": "b05-conference",
+    "siteKind": "event",
+    "prompt": "Website for a 2-day frontend developer conference in Amsterdam with speakers, schedule and ticket tiers"
+  },
+  {
+    "id": "b06-real-estate",
+    "siteKind": "landing",
+    "prompt": "Real estate agency selling seaside apartments on the Algarve coast, property listings with filters"
+  },
+  {
+    "id": "b07-fitness-app",
+    "siteKind": "app",
+    "prompt": "Mobile fitness app for strength training, app store download page with feature screenshots and pricing"
+  },
+  {
+    "id": "b08-band",
+    "siteKind": "landing",
+    "prompt": "Indie rock band from Glasgow, new album out, tour dates and merch"
+  },
+  {
+    "id": "b09-law-firm",
+    "siteKind": "landing",
+    "prompt": "Immigration law firm helping skilled workers get visas, free consultation booking"
+  },
+  {
+    "id": "b10-crypto-wallet",
+    "siteKind": "landing",
+    "prompt": "Self-custody crypto wallet with hardware key support, security audits, and download links"
+  },
+  {
+    "id": "b11-japanese-cafe",
+    "siteKind": "multilingual",
+    "prompt": "京都の町家を改装した日本茶カフェ。季節の和菓子とお茶のペアリング、予約受付"
+  },
+  {
+    "id": "b12-arabic-perfume",
+    "siteKind": "multilingual",
+    "prompt": "متجر عطور عربية فاخرة في دبي، عود ومسك، مع مجموعة المنتجات وطلب عبر واتساب"
+  },
+  {
+    "id": "b13-brutalist-agency",
+    "siteKind": "style",
+    "prompt": "Dark brutalist website for a creative coding agency, huge type, monospace, no rounded corners"
+  },
+  {
+    "id": "b14-pastel-kids",
+    "siteKind": "style",
+    "prompt": "Playful pastel website for a children's toy library where families borrow wooden toys"
+  },
+  {
+    "id": "b15-waitlist",
+    "siteKind": "form",
+    "prompt": "Waitlist page for an AI travel planner launching next month, just email signup and a teaser"
+  },
+  { "id": "b16-one-word", "siteKind": "short", "prompt": "bakery" },
+  {
+    "id": "b17-slang",
+    "siteKind": "short",
+    "prompt": "yo make me a site 4 my barbershop 💈 fresh cuts, walk-ins welcome lol"
+  },
+  {
+    "id": "b18-long-brief",
+    "siteKind": "long",
+    "prompt": "We are Northwind Logistics, a family-owned cold-chain trucking company founded in 1987 in Minnesota. We run 140 refrigerated trucks across the Midwest moving dairy, pharmaceuticals and fresh produce. Our differentiators are real-time temperature telemetry on every trailer, a 99.6% on-time rate, and FDA-compliant handling. The site should have a hero, services (dairy, pharma, produce), a live fleet stats strip, a story section about our founder Ruth Lindqvist, a careers section recruiting drivers with sign-on bonus, testimonials from grocery chains, and a quote request form."
+  },
+  {
+    "id": "b19-university",
+    "siteKind": "landing",
+    "prompt": "Small liberal arts college admissions site: programs, campus life, tuition and apply now"
+  },
+  {
+    "id": "b20-charity-donate",
+    "siteKind": "landing",
+    "prompt": "Charity that builds wells in rural Malawi, donation tiers and impact stats"
+  },
+  {
+    "id": "b21-luxury-fashion",
+    "siteKind": "commerce",
+    "prompt": "Luxury fashion house, minimal editorial homepage for the autumn-winter collection"
+  },
+  {
+    "id": "b22-job-board",
+    "siteKind": "app",
+    "prompt": "Job board for remote climate-tech jobs with search, filters and featured companies"
+  },
+  {
+    "id": "b23-3d-product",
+    "siteKind": "viz3d",
+    "prompt": "Launch page for a modular desk lamp with an interactive 3D product viewer and color options"
+  },
+  {
+    "id": "b24-church",
+    "siteKind": "landing",
+    "prompt": "Neighbourhood church with Sunday service times, youth group, sermons archive and food bank volunteering"
+  },
+  {
+    "id": "b25-multipage-hotel",
+    "siteKind": "multipage",
+    "prompt": "Boutique hotel in Lisbon with pages for rooms, restaurant, spa and contact"
+  },
+  {
+    "id": "b26-hindi-coaching",
+    "siteKind": "multilingual",
+    "prompt": "कोटा में जेईई और नीट की तैयारी के लिए कोचिंग संस्थान, बैच टाइमिंग, फैकल्टी और रिज़ल्ट"
+  }
+]

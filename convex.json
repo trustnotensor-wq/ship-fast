@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/convex/schemas/convex.schema.json",
+  "aiFiles": {
+    "enabled": true
+  },
+  "node": {
+    "externalPackages": [
+      "esbuild",
+      "lakebed",
+      "preact",
+      "postcss",
+      "autoprefixer"
+    ]
+  }
+}

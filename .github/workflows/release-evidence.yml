@@ -1,0 +1,193 @@
+name: Release evidence
+
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Full 40-character commit SHA expected from the deployed release
+        required: true
+        type: string
+      target_url:
+        description: Public production origin to verify (HTTPS ship-fast.ai only)
+        required: true
+        default: https://ship-fast.ai
+        type: string
+      skip_topology:
+        description: Skip SSH-based production topology/config drift check
+        required: false
+        default: 'false'
+        type: string
+
+# This workflow checks out code to run the topology verifier and uses
+# repository secrets for SSH access to the Dokploy host.
+permissions:
+  contents: read
+
+jobs:
+  verify-public-release:
+    name: Verify public release identity and config
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ inputs.expected_sha }}
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: latest
+
+      - name: Verify public health release
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          TARGET_URL: ${{ inputs.target_url }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mkdir -p release-evidence
+          jq -n \
+            --arg expected_sha "$EXPECTED_SHA" \
+            --arg target_url "$TARGET_URL" \
+            --arg run_id "$GITHUB_RUN_ID" \
+            --arg workflow_sha "$GITHUB_SHA" \
+            '{expected_sha: $expected_sha, target_url: $target_url, run_id: $run_id, workflow_sha: $workflow_sha}' \
+            > release-evidence/input.json
+
+          fail() {
+            local reason="$1"
+            jq -n \
+              --slurpfile input release-evidence/input.json \
+              --arg reason "$reason" \
+              '$input[0] + {status: "failed", reason: $reason}' \
+              > release-evidence/result.json
+            echo "Release evidence failed: $reason" >&2
+            exit 1
+          }
+
+          if [[ ! "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            fail "expected_sha must be a lowercase, full 40-character commit SHA"
+          fi
+
+          if [[ ! "$TARGET_URL" =~ ^https://(www\.)?ship-fast\.ai/?$ ]]; then
+            fail "target_url must be https://ship-fast.ai or https://www.ship-fast.ai"
+          fi
+
+          health_url="${TARGET_URL%/}/api/health"
+          set +e
+          curl --fail --silent --show-error \
+            --connect-timeout 10 \
+            --max-time 30 \
+            --proto '=https' \
+            --header 'Accept: application/json' \
+            --dump-header release-evidence/headers.txt \
+            --output release-evidence/health.json \
+            "$health_url"
+          curl_status=$?
+          set -e
+
+          if [[ "$curl_status" -ne 0 ]]; then
+            fail "GET $health_url failed with curl exit $curl_status"
+          fi
+
+          if ! jq -e \
+            'type == "object" and .ok == true and .convex == "reachable" and (.release | type == "string")' \
+            release-evidence/health.json >/dev/null; then
+            fail "health response was not a healthy JSON object with a string release field"
+          fi
+
+          actual_sha="$(jq -r '.release' release-evidence/health.json)"
+          if [[ "$actual_sha" == "unknown" ]]; then
+            fail "health response has no deployed release SHA"
+          fi
+
+          status="passed"
+          reason="reported release matches expected SHA"
+          if [[ "$actual_sha" != "$EXPECTED_SHA" ]]; then
+            status="failed"
+            reason="expected $EXPECTED_SHA but health reported $actual_sha"
+          fi
+
+          jq -n \
+            --slurpfile input release-evidence/input.json \
+            --slurpfile health release-evidence/health.json \
+            --arg status "$status" \
+            --arg reason "$reason" \
+            --arg observed_sha "$actual_sha" \
+            '$input[0] + {status: $status, reason: $reason, observed_sha: $observed_sha, health: $health[0]}' \
+            > release-evidence/result.json
+
+          {
+            echo '## Release evidence'
+            echo
+            echo "- Expected SHA: \`$EXPECTED_SHA\`"
+            echo "- Observed SHA: \`$actual_sha\`"
+            echo "- Health endpoint: \`$health_url\`"
+            echo "- Result: **$status**"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$status" != "passed" ]]; then
+            echo "Release evidence failed: $reason" >&2
+            exit 1
+          fi
+
+      - name: Verify production topology and config drift
+        if: ${{ inputs.skip_topology != 'true' }}
+        env:
+          SHIP_FAST_SSH_HOST: ${{ secrets.SHIP_FAST_SSH_HOST }}
+          SHIP_FAST_DOKPLOY_SERVICE: ${{ secrets.SHIP_FAST_DOKPLOY_SERVICE }}
+          TARGET_URL: ${{ inputs.target_url }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-evidence
+
+          # Run the topology verifier — checks health, Convex reachability,
+          # required env vars, forbidden flags, and live credential prefixes
+          # via SSH to the Dokploy host. Without SSH secrets it still reports
+          # health and says the config half was not evaluated.
+          #
+          # The verifier prints a human report and signals through its EXIT
+          # CODE: 0 = verified, 1 = failed, 2 = health only (configuration not
+          # evaluated). This previously piped that text into
+          # `jq -r '.overall'`, which could never match — the output is not
+          # JSON — so the status was always "error" and the `== "failed"` test
+          # never fired. The gate could not fail, whatever production looked
+          # like. Read the exit code instead.
+          set +e
+          node scripts/verify/verify-production-topology.mjs \
+            --url "$TARGET_URL" \
+            > release-evidence/topology.txt 2>&1
+          topology_exit=$?
+          set -e
+
+          case "$topology_exit" in
+            0) topology_status="passed" ;;
+            2) topology_status="health_only_configuration_not_evaluated" ;;
+            *) topology_status="failed" ;;
+          esac
+
+          {
+            echo '## Production topology'
+            echo
+            echo "- Status: \`$topology_status\` (verifier exit $topology_exit)"
+            echo "- Full report: see the topology.txt artifact"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$topology_status" == "failed" ]]; then
+            echo "Production topology check failed" >&2
+            cat release-evidence/topology.txt >&2
+            exit 1
+          fi
+
+      - name: Upload release evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-evidence-${{ github.run_id }}
+          path: release-evidence/
+          if-no-files-found: error
+          retention-days: 14

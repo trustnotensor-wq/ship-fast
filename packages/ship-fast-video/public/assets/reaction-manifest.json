@@ -1,0 +1,198 @@
+{
+  "en": {
+    "voiceLine1": "assets/reaction-en-line1.mp3",
+    "voiceLine2": "assets/reaction-en-line2.mp3",
+    "line1DurationFrames": 158,
+    "line2DurationFrames": 63,
+    "showSubtitles": false
+  },
+  "hi": {
+    "voiceLine1": "assets/reaction-hi-line1.mp3",
+    "voiceLine2": "assets/reaction-hi-line2.mp3",
+    "line1DurationFrames": 137,
+    "line2DurationFrames": 72,
+    "showSubtitles": true,
+    "subtitleLine1": "Oh my god, look what I made from one prompt on Ship Fast",
+    "subtitleLine2": "And it kept the language!"
+  },
+  "bn": {
+    "voiceLine1": "assets/reaction-bn-line1.mp3",
+    "voiceLine2": "assets/reaction-bn-line2.mp3",
+    "line1DurationFrames": 131,
+    "line2DurationFrames": 72,
+    "showSubtitles": true,
+    "subtitleLine1": "Oh my god, look what I made from one prompt on Ship Fast",
+    "subtitleLine2": "And it kept the language!"
+  },
+  "te": {
+    "voiceLine1": "assets/reaction-te-line1.mp3",
+    "voiceLine2": "assets/reaction-te-line2.mp3",
+    "line1DurationFrames": 171,
+    "line2DurationFrames": 66,
+    "showSubtitles": true,
+    "subtitleLine1": "Oh my god, look what I made from one prompt on Ship Fast",
+    "subtitleLine2": "And it kept the language!"
+  },
+  "mr": {
+    "voiceLine1": "assets/reaction-mr-line1.mp3",
+    "voiceLine2": "assets/reaction-mr-line2.mp3",
+    "line1DurationFrames": 132,
+    "line2DurationFrames": 58,
+    "showSubtitles": true,
+    "subtitleLine1": "Oh my god, look what I made from one prompt on Ship Fast",
+    "subtitleLine2": "And it kept the language!"
+  },
+  "ta": {
+    "voiceLine1": "assets/reaction-ta-line1.mp3",
+    "voiceLine2": "assets/reaction-ta-line2.mp3",
+    "line1DurationFrames": 171,
+    "line2DurationFrames": 70,
+    "showSubtitles": true,
+    "subtitleLine1": "Oh my god, look what I made from one prompt on Ship Fast",
+    "subtitleLine2": "And it kept the language!"
+  },
+  "ur": {
+    "voiceLine1": "assets/reaction-ur-line1.mp3",
+    "voiceLine2": "assets/reaction-ur-line2.mp3",
+    "line1DurationFrames": 122,
+    "line2DurationFrames": 88,
+    "showSubtitles": true,
+    "subtitleLine1": "Oh my god, look what I made from one prompt on Ship Fast",
+    "subtitleLine2": "And it kept the language!"
+  },
+  "gu": {
+    "voiceLine1": "assets/reaction-gu-line1.mp3",
+    "voiceLine2": "assets/reaction-gu-line2.mp3",
+    "line1DurationFrames": 117,
+    "line2DurationFrames": 80,
+    "showSubtitles": true,
+    "subtitleLine1": "Oh my god, look what I made from one prompt on Ship Fast",
+    "subtitleLine2": "And it kept the language!"
+  },
+  "kn": {
+    "voiceLine1": "assets/reaction-kn-line1.mp3",
+    "voiceLine2": "assets/reaction-kn-line2.mp3",
+    "line1DurationFrames": 160,
+    "line2DurationFrames": 95,
+    "showSubtitles": true,
+    "subtitleLine1": "Oh my god, look what I made from one prompt on Ship Fast",
+    "subtitleLine2": "And it kept the language!"
+  },
+  "or": {
+    "voiceLine1": "assets/reaction-or-line1.mp3",
+    "voiceLine2": "assets/reaction-or-line2.mp3",
+    "line1DurationFrames": 166,
+    "line2DurationFrames": 147,
+    "showSubtitles": true,
+    "subtitleLine1": "Oh my god, look what I made from one prompt on Ship Fast",
+    "subtitleLine2": "And it kept the language!"
+  },
+  "pa": {
+    "voiceLine1": "assets/reaction-pa-line1.mp3",
+    "voiceLine2": "assets/reaction-pa-line2.mp3",
+    "line1DurationFrames": 122,
+    "line2DurationFrames": 104,
+    "showSubtitles": true,
+    "subtitleLine1": "Oh my god, look what I made from one prompt on Ship Fast",
+    "subtitleLine2": "And it kept the language!"
+  },
+  "ml": {
+    "voiceLine1": "assets/reaction-ml-line1.mp3",
+    "voiceLine2": "assets/reaction-ml-line2.mp3",
+    "line1DurationFrames": 184,
+    "line2DurationFrames": 99,
+    "showSubtitles": true,
+    "subtitleLine1": "Oh my god, look what I made from one prompt on Ship Fast",
+    "subtitleLine2": "And it kept the language!"
+  },
+  "as": {
+    "voiceLine1": "assets/reaction-as-line1.mp3",
+    "voiceLine2": "assets/reaction-as-line2.mp3",
+    "line1DurationFrames": 147,
+    "line2DurationFrames": 69,
+    "showSubtitles": true,
+    "subtitleLine1": "Oh my god, look what I made from one prompt on Ship Fast",
+    "subtitleLine2": "And it kept the language!"
+  },
+  "sa": {
+    "voiceLine1": "assets/reaction-sa-line1.mp3",
+    "voiceLine2": "assets/reaction-sa-line2.mp3",
+    "line1DurationFrames": 191,
+    "line2DurationFrames": 57,
+    "showSubtitles": true,
+    "subtitleLine1": "Oh my god, look what I made from one prompt on Ship Fast",
+    "subtitleLine2": "And it kept the language!"
+  },
+  "ne": {
+    "voiceLine1": "assets/reaction-ne-line1.mp3",
+    "voiceLine2": "assets/reaction-ne-line2.mp3",
+    "line1DurationFrames": 132,
+    "line2DurationFrames": 51,
+    "showSubtitles": true,
+    "subtitleLine1": "Oh my god, look what I made from one prompt on Ship Fast",
+    "subtitleLine2": "And it kept the language!"
+  },
+  "sd": {
+    "voiceLine1": "assets/reaction-sd-line1.mp3",
+    "voiceLine2": "assets/reaction-sd-line2.mp3",
+    "line1DurationFrames": 136,
+    "line2DurationFrames": 68,
+    "showSubtitles": true,
+    "subtitleLine1": "Oh my god, look what I made from one prompt on Ship Fast",
+    "subtitleLine2": "And it kept the language!"
+  },
+  "kok": {
+    "voiceLine1": "assets/reaction-kok-line1.mp3",
+    "voiceLine2": "assets/reaction-kok-line2.mp3",
+    "line1DurationFrames": 162,
+    "line2DurationFrames": 55,
+    "showSubtitles": true,
+    "subtitleLine1": "Oh my god, look what I made from one prompt on Ship Fast",
+    "subtitleLine2": "And it kept the language!"
+  },
+  "mni": {
+    "voiceLine1": "assets/reaction-mni-line1.mp3",
+    "voiceLine2": "assets/reaction-mni-line2.mp3",
+    "line1DurationFrames": 187,
+    "line2DurationFrames": 158,
+    "showSubtitles": true,
+    "subtitleLine1": "Oh my god, look what I made from one prompt on Ship Fast",
+    "subtitleLine2": "And it kept the language!"
+  },
+  "doi": {
+    "voiceLine1": "assets/reaction-doi-line1.mp3",
+    "voiceLine2": "assets/reaction-doi-line2.mp3",
+    "line1DurationFrames": 127,
+    "line2DurationFrames": 48,
+    "showSubtitles": true,
+    "subtitleLine1": "Oh my god, look what I made from one prompt on Ship Fast",
+    "subtitleLine2": "And it kept the language!"
+  },
+  "brx": {
+    "voiceLine1": "assets/reaction-brx-line1.mp3",
+    "voiceLine2": "assets/reaction-brx-line2.mp3",
+    "line1DurationFrames": 138,
+    "line2DurationFrames": 55,
+    "showSubtitles": true,
+    "subtitleLine1": "Oh my god, look what I made from one prompt on Ship Fast",
+    "subtitleLine2": "And it kept the language!"
+  },
+  "sat": {
+    "voiceLine1": "assets/reaction-sat-line1.mp3",
+    "voiceLine2": "assets/reaction-sat-line2.mp3",
+    "line1DurationFrames": 174,
+    "line2DurationFrames": 173,
+    "showSubtitles": true,
+    "subtitleLine1": "Oh my god, look what I made from one prompt on Ship Fast",
+    "subtitleLine2": "And it kept the language!"
+  },
+  "mai": {
+    "voiceLine1": "assets/reaction-mai-line1.mp3",
+    "voiceLine2": "assets/reaction-mai-line2.mp3",
+    "line1DurationFrames": 150,
+    "line2DurationFrames": 40,
+    "showSubtitles": true,
+    "subtitleLine1": "Oh my god, look what I made from one prompt on Ship Fast",
+    "subtitleLine2": "And it kept the language!"
+  }
+}

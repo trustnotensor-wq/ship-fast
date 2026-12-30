@@ -1,0 +1,94 @@
+name: Durable Agents Image
+
+# exodus serves production, so the durable-agents image is never built there:
+# CI builds it and exodus only pulls. On main, CI also moves `:prod` to this
+# build and triggers the Dokploy compose app `ship-fast-agents`, which reads
+# ops/durable-agents/compose.yml from main and pulls `:prod`. That is the only
+# deploy path: re-run this workflow on main to redeploy (e.g. after rotating a
+# secret in Infisical).
+# The image bakes in the repository snapshot the agents read (skill, commands,
+# source they trace bugs to), so it rebuilds when any of those change.
+
+on:
+  push:
+    paths:
+      - 'ops/durable-agents/**'
+      - '.claude/skills/logrocket-replay/**'
+      - '.claude/commands/logrocket-*.md'
+      - 'convex/lib/slack_notifications_shared.ts'
+      - '.github/workflows/durable-agents-image.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: durable-agents-image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and push ship-fast-agents
+    # GitHub-hosted, not Blacksmith: on 2026-11-07 three Blacksmith runs of
+    # this job hung (twice in runner teardown after a successful push, once in
+    # `docker login`) until the 15 min job timeout, which on main would block
+    # the :prod tag and the deploy. The build itself takes ~10 s.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Login to GHCR
+        timeout-minutes: 5
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          SHA="$(git rev-parse --short=9 HEAD)"
+          docker build \
+            -f ops/durable-agents/Dockerfile \
+            --build-arg GIT_SHA="${SHA}" \
+            -t "ghcr.io/shipfastai/ship-fast-agents:${SHA}" \
+            .
+          echo "SHA=${SHA}" >> "$GITHUB_ENV"
+
+      - name: Push
+        timeout-minutes: 5
+        run: docker push "ghcr.io/shipfastai/ship-fast-agents:${SHA}"
+
+      - name: Tag prod
+        timeout-minutes: 5
+        if: github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          docker tag "ghcr.io/shipfastai/ship-fast-agents:${SHA}" ghcr.io/shipfastai/ship-fast-agents:prod
+          docker push ghcr.io/shipfastai/ship-fast-agents:prod
+
+      - name: Trigger Dokploy deploy (agents)
+        timeout-minutes: 5
+        if: github.ref == 'refs/heads/main'
+        env:
+          DOKPLOY_AGENTS_WEBHOOK: ${{ secrets.DOKPLOY_AGENTS_WEBHOOK }}
+        run: |
+          set -euo pipefail
+          test -n "${DOKPLOY_AGENTS_WEBHOOK}" || { echo "DOKPLOY_AGENTS_WEBHOOK is not set"; exit 1; }
+          # The app tracks main, and its watch path is the marker
+          # `ci/deploy-agents`, which no real commit touches: GitHub's own push
+          # events reach Dokploy too, and must not deploy before `:prod` exists.
+          # Only this payload names the marker. Dokploy rejects a mismatch with
+          # HTTP 301 ("Branch Not Match" / "Watch Paths Not Match"), which
+          # curl --fail-with-body does not treat as an error: require a 200.
+          status=$(curl -sS -o /tmp/dokploy.out -w '%{http_code}' -X POST "${DOKPLOY_AGENTS_WEBHOOK}" \
+            -H "Content-Type: application/json" \
+            -H "X-GitHub-Event: push" \
+            -d "{\"ref\":\"refs/heads/main\",\"head_commit\":{\"id\":\"${{ github.sha }}\",\"message\":\"durable agents ${SHA}\"},\"commits\":[{\"modified\":[\"ci/deploy-agents\"]}]}")
+          cat /tmp/dokploy.out; echo
+          test "${status}" = 200 || { echo "Dokploy refused the deploy (HTTP ${status})"; exit 1; }
+          echo "agents deploy triggered for ${SHA}"

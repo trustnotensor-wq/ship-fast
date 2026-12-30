@@ -1,0 +1,59 @@
+.chrome {
+  position: fixed;
+  inset: 0;
+  z-index: 210;
+  pointer-events: none;
+}
+
+.pageEnter {
+  view-transition-name: marketing-page-content;
+}
+
+.viewportPage {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+  flex-direction: column;
+}
+
+.viewportContent {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+@keyframes marketing-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+:global(::view-transition-old(marketing-page-content)) {
+  animation: marketing-page-exit 140ms ease-out both;
+}
+
+:global(::view-transition-new(marketing-page-content)) {
+  animation: marketing-page-enter 220ms cubic-bezier(0.22, 0.72, 0.2, 1) both;
+}
+
+@keyframes marketing-page-exit {
+  to {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pageEnter,
+  :global(::view-transition-old(marketing-page-content)),
+  :global(::view-transition-new(marketing-page-content)) {
+    animation: none;
+  }
+}

@@ -1,0 +1,684 @@
+<details class="section-toggle" open>
+  <summary>
+    Launch Operation Plan
+    <span class="toggle-meta">Sep 1 → Oct 14 · 6 phases</span>
+  </summary>
+  <div class="wrap">
+    <header class="hero">
+      <p class="kicker">ship-fast.ai · operation plan · Sep 1 → Oct 14, 2026</p>
+      <h1>
+        Six weeks to launch day:
+        <span class="grad">video + public + spike</span>
+      </h1>
+      <p class="lede">
+        Directions A, B and C fused into one operation. The logic:
+        <strong
+          >A (demo videos) is the ammunition, B (build-in-public) is the
+          audience machine, C (the coordinated spike) is the detonation</strong
+        >
+        — and C only works if A and B have run for weeks first. The clock is set
+        by Product Hunt's 30-day account-aging rule, which lands launch day on
+        <strong>Tuesday, October 6</strong> (moves earlier if your PH account
+        already exists and is aged).
+      </p>
+      <div class="timeline">
+        <div class="tphase">
+          <span class="tnum">Phase 0</span><span class="tname">Foundations</span
+          ><span class="tdate">Sep 1–7</span>
+        </div>
+        <div class="tphase">
+          <span class="tnum">Phase 1</span
+          ><span class="tname">Content engine</span
+          ><span class="tdate">Sep 8 – Oct 4</span>
+        </div>
+        <div class="tphase">
+          <span class="tnum">Phase 2</span><span class="tname">Launch day</span
+          ><span class="tdate">Tue Oct 6</span>
+        </div>
+        <div class="tphase">
+          <span class="tnum">Phase 3</span><span class="tname">Harvest</span
+          ><span class="tdate">Oct 7–14</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="state-legend">
+      <div class="sl-item"><span class="sl-dot todo"></span> To do</div>
+      <div class="sl-item"><span class="sl-dot ready">○</span> Ready to do</div>
+      <div class="sl-item"><span class="sl-dot done">✓</span> Done</div>
+      <div class="sl-item">
+        <span class="sl-dot review">!</span> Needs review
+      </div>
+      <span class="sl-hint"
+        >click = toggle done · shift+click = ready · right-click = review</span
+      >
+    </div>
+
+    <!-- ============================================================ GATES -->
+    <section id="gates">
+      <p class="part-label">Before anything</p>
+      <h2>Product gates <span class="pill gate">blocking</span></h2>
+      <p class="sub">
+        A launch spike onto a broken funnel is worse than no launch — every
+        visitor you burn on day one is gone. These four things must be green
+        before Phase 2 (and ideally before the first video goes viral by
+        accident):
+      </p>
+      <ul class="check">
+        <li data-check-id="gates:production-stable">
+          <b>Production is stable end-to-end.</b>
+          <span class="why"
+            >Session creation on prod was 500-ing as of Aug 31 — that exact path
+            is what 10,000 strangers will hit. Generate → preview → publish must
+            work logged-out-to-logged-in.</span
+          >
+        </li>
+        <li data-check-id="gates:paid-checkout">
+          <b>One real paid checkout verified.</b>
+          <span class="why"
+            >Billing creds are validated but a full live checkout hasn't been
+            run. Launch-day traffic converts a handful of buyers — the flow must
+            be proven, including the webhook.</span
+          >
+        </li>
+        <li data-check-id="gates:time-to-first-website">
+          <b
+            >Time-to-first-website under ~2 minutes, no signup wall before the
+            wow.</b
+          >
+          <span class="why"
+            >Show HN especially punishes signup-gated demos; Replit's growth
+            exploded on canned first prompts with instant results. Let visitors
+            generate before registering if at all possible.</span
+          >
+        </li>
+        <li data-check-id="gates:social-surface">
+          <b>Social surface polished:</b> OG image + meta on every public page,
+          favicon, working share previews (test on X, LinkedIn, Slack).
+          <span class="why"
+            >Every video and post links here; a broken preview card halves
+            click-through.</span
+          >
+        </li>
+      </ul>
+    </section>
+
+    <!-- ============================================================ PHASE 0 -->
+    <section id="phase0">
+      <p class="part-label">Phase 0 · Sep 1–7</p>
+      <h2>Foundations week</h2>
+      <p class="sub">
+        One week of setup that everything else runs on. Two things are
+        time-critical and happen <b>today</b>: the Product Hunt account (30-day
+        clock) and the slow directory queues (2–4 week review times land them
+        during launch window).
+      </p>
+
+      <h3>Today (Sep 1) — start the clocks</h3>
+      <ul class="check">
+        <li data-check-id="phase0:ph-account">
+          <b>Product Hunt maker account</b>: create or dust off, complete
+          profile fully, follow topics, start a 5-min daily habit of commenting
+          on live launches.
+          <span class="why"
+            >Aged, active accounts get weighted; day 30 = Oct 1.</span
+          >
+        </li>
+        <li data-check-id="phase0:ph-teaser">
+          <b>PH "Coming soon" teaser page</b> for Ship Fast.
+          <span class="why"
+            >Followers collected here get notified at launch — free
+            first-2-hours crowd.</span
+          >
+        </li>
+        <li data-check-id="phase0:slow-directories">
+          <b>Submit to every slow free queue now</b>: Toolify (2–4 wk), Fazier
+          (~30 d), FutureTools, AlternativeTo (as alternative to Lovable /
+          Bolt.new / v0 / Wix), SaaSHub, Launching Next, AI Tool Hunt, Indie
+          Hackers product page, Microlaunch, G2 + Capterra free claims.
+          <span class="why"
+            >~2 hours total; backlinks and listings mature while you
+            build.</span
+          >
+        </li>
+      </ul>
+
+      <h3>Rest of the week — the machine</h3>
+      <ul class="check">
+        <li data-check-id="phase0:recording-rig">
+          <b>Recording rig</b>: Cap (free/OSS) + CapCut. One reusable project
+          template per format: X 16:9, TikTok/Reels/Shorts 9:16, LinkedIn 4:5
+          vertical.
+        </li>
+        <li data-check-id="phase0:postiz">
+          <b>Postiz self-hosted on the VPS</b>: connect X, LinkedIn, TikTok,
+          YouTube, Bluesky. One scheduling surface, unlimited posts, $0.
+        </li>
+        <li data-check-id="phase0:analytics">
+          <b>Analytics</b>: PostHog free cloud (session replays of the builder
+          funnel) + Umami self-host on the marketing site. UTM convention:
+          <span class="mono">?ref=ph|hn|reddit|x|li|tt</span> on every link you
+          ever post — attribution decides where your time goes.
+        </li>
+        <li data-check-id="phase0:loops-account">
+          <b>Loops account + domain authentication</b>: sign up at loops.so
+          (free: 1k contacts, 4k sends/mo). Add ship-fast.ai as sending domain,
+          paste the 3 DNS records (SPF/DKIM/DMARC) into Cloudflare. Zero code.
+          <span class="why"
+            >Managed deliverability — emails land in inboxes, not spam. listmonk
+            self-hosting was replaced: the launch list is realistically 50–300
+            emails, not a newsletter operation.</span
+          >
+        </li>
+        <li data-check-id="phase0:clerk-loops-webhook">
+          <b>Clerk → Loops webhook</b>: in Clerk dashboard (Configure →
+          Webhooks), add the Loops incoming webhook endpoint URL, select
+          <span class="mono">user.created</span> only. In Loops, set source to
+          <span class="mono">clerk-signup</span> and userGroup to
+          <span class="mono">Launch Notify</span>.
+          <span class="why"
+            >Every new signup automatically syncs to Loops. No manual export.
+            Dedup by email — if someone also submitted the newsletter form,
+            Loops updates the existing contact, not a duplicate.</span
+          >
+        </li>
+        <li data-check-id="phase0:newsletter-dialog">
+          <b>Newsletter dialog feature flag</b>: flip
+          <span class="mono">newsletter.dialog</span> to true from the admin
+          flags panel. The dialog appears 10s after generation completes for
+          anonymous visitors, posting directly to the Loops form endpoint.
+          <span class="why"
+            >Captures anonymous visitors who try the product but don't sign up.
+            Source tagged <span class="mono">newsletter</span> in Loops.
+            Confetti on submit, skip-for-now dismisses per session.</span
+          >
+        </li>
+        <li data-check-id="phase0:loops-campaign">
+          <b>Launch email campaign in Loops</b>: the campaign "Ship Fast is live
+          on Product Hunt today" is drafted (mock PH link + product link).
+          <span class="mono">campaign: cmtoqb0pt1vtm014hrabu57pf</span>. On
+          launch day, update the links and hit Send to the Launch Notify
+          audience.
+          <span class="why"
+            >One email, one send, from the Loops dashboard. No admin function,
+            no script, no infrastructure.</span
+          >
+        </li>
+        <li data-check-id="phase0:senja">
+          <b>Senja</b> free account; start piping any nice user comment into a
+          testimonial wall.
+        </li>
+        <li data-check-id="phase0:crew-list">
+          <b>Crew list</b>: a private list of 20–30 people (friends, colleagues,
+          early users, community mutuals) who'd genuinely try the product on
+          launch day.
+          <span class="why"
+            >You'll DM them personally at launch — for comments and feedback,
+            never votes.</span
+          >
+        </li>
+        <li data-check-id="phase0:batch-videos">
+          <b>Batch-record the first 6 videos</b> (concepts below) so Phase 1
+          starts with a buffer.
+        </li>
+      </ul>
+    </section>
+
+    <!-- ============================================================ PHASE 1 -->
+    <section id="phase1">
+      <p class="part-label">Phase 1 · Sep 8 – Oct 4</p>
+      <h2>The content engine — four weeks</h2>
+      <p class="sub">
+        This is A + B running together as one weekly rhythm. The goal is not
+        virality (nice if it happens) — it's an audience of a few hundred
+        genuine followers and a warm crew before launch day, which is exactly
+        what Lovable had and Bolt's Eric Simons had built over years. Base44
+        proved weeks of honest daily posting is enough to start.
+      </p>
+
+      <div class="tablewrap">
+        <table>
+          <thead>
+            <tr>
+              <th>When</th>
+              <th>What</th>
+              <th>Lane</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="tm">Mon (2h)</td>
+              <td>
+                Batch-record 3–4 demo clips (different verticals/prompts), cut
+                each into 16:9 + 9:16 + 4:5, schedule the week in Postiz
+              </td>
+              <td><span class="pill a">A · video</span></td>
+            </tr>
+            <tr>
+              <td class="tm">Tue / Wed / Thu</td>
+              <td>
+                1 LinkedIn vertical video post (30–90 s, specific numbers, no
+                external link in body — link in first comment) + same clip
+                native on X with a 2–3 tweet story
+              </td>
+              <td>
+                <span class="pill a">A</span> <span class="pill b">B</span>
+              </td>
+            </tr>
+            <tr>
+              <td class="tm">Daily (20 min)</td>
+              <td>
+                Reply substantively on rising #buildinpublic / #vibecoding posts
+                on X — replies out-reach posts for small accounts. Plus the
+                5-min PH comment habit
+              </td>
+              <td><span class="pill b">B · public</span></td>
+            </tr>
+            <tr>
+              <td class="tm">Fri</td>
+              <td>
+                Weekly numbers post (LinkedIn + X): sites generated, signups,
+                revenue, what broke, what you learned. Honest &gt; impressive —
+                Base44's exact format
+              </td>
+              <td><span class="pill b">B</span></td>
+            </tr>
+            <tr>
+              <td class="tm">Continuous</td>
+              <td>
+                3–5 TikTok/Reels + 2–3 Shorts per week — all repurposed from
+                Monday's batch, zero extra recording
+              </td>
+              <td><span class="pill a">A</span></td>
+            </tr>
+            <tr>
+              <td class="tm">Weekly</td>
+              <td>
+                One community touch: week 1 r/nocode monthly launch thread ·
+                week 2 r/indiehackers SHOW IH post · week 3
+                <b>Peerlist Monday launch as dress rehearsal</b> · week 4 quiet
+                (save powder)
+              </td>
+              <td><span class="pill c">C · prep</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout">
+        <h4>Why Peerlist in week 3 is the secret weapon</h4>
+        <p>
+          It's a real launch to a friendly ~230k-builder audience with no
+          cooldown rule — a full dress rehearsal of your assets (tagline,
+          gallery, demo video, onboarding under load) three weeks before the day
+          that counts. Whatever confuses Peerlist users on Sep 22 gets fixed
+          before Oct 6. It also produces your first testimonials and crew
+          recruits.
+        </p>
+      </div>
+
+      <div class="callout warned">
+        <h4>What NOT to spend during Phase 1</h4>
+        <ul>
+          <li>
+            <b
+              >r/SideProject and Show HN are one-shot cannons — save both for
+              launch week.</b
+            >
+            Reposting the same product twice in a month kills the second post.
+          </li>
+          <li>
+            r/webdev and r/smallbusiness: value-only replies during this phase,
+            zero promotion. You're building account karma that makes launch-week
+            posts survive moderation.
+          </li>
+          <li>
+            No paid anything. If a video pops and revenue appears, the first
+            unlocks are Uneed ($15) and X Premium (reply visibility) — nothing
+            else yet.
+          </li>
+        </ul>
+      </div>
+
+      <h3>The first 10 video concepts</h3>
+      <p class="sub-tight">
+        All follow the proven format: real-time, honest, time-to-value visible
+        on screen. Concepts 1–6 are the Phase-0 batch.
+      </p>
+      <ol class="vid">
+        <li>
+          <b>"One prompt → live bakery website in 60 seconds."</b>
+          <span class="fmt"
+            >The flagship. Real-time, no cuts, timer on screen. This is Bolt's
+            exact launch asset.</span
+          >
+        </li>
+        <li>
+          <b>Speed-run: 5 businesses, 5 websites, 5 minutes.</b>
+          <span class="fmt"
+            >Restaurant, portfolio, blog, gym, salon — shows range, feeds the
+            vertical hashtags.</span
+          >
+        </li>
+        <li>
+          <b
+            >Split-screen: "agencies charge $2,000 for this" over a live
+            build.</b
+          >
+          <span class="fmt"
+            >The 351k-view Lovable-creator format, money-angle audio on
+            top.</span
+          >
+        </li>
+        <li>
+          <b
+            >"I rebuilt this real (terrible) local-business website with one
+            prompt."</b
+          >
+          <span class="fmt"
+            >Before/after is irresistible; tag nobody, shame nobody by
+            name.</span
+          >
+        </li>
+        <li>
+          <b
+            >Moodboard demo: "give it any site's vibe, get your site in that
+            style."</b
+          >
+          <span class="fmt"
+            >Your differentiator feature — nobody else demos this.</span
+          >
+        </li>
+        <li>
+          <b
+            >Build-in-public day 1: "I'm launching an AI website builder against
+            Lovable. Solo. Here's the plan."</b
+          >
+          <span class="fmt">The B-lane opener; pins to profile.</span>
+        </li>
+        <li>
+          <b
+            >Prompt battle: same prompt on Lovable vs Bolt vs Ship Fast, side by
+            side.</b
+          >
+          <span class="fmt"
+            >Bold, comparison content travels; stay factual and gracious.</span
+          >
+        </li>
+        <li>
+          <b>"Your website done before your coffee order arrives."</b>
+          <span class="fmt"
+            >Phone-filmed café framing device around a screen recording — human
+            beats screencast for TikTok.</span
+          >
+        </li>
+        <li>
+          <b>How the engine decides layout (technical deep-dive).</b>
+          <span class="fmt"
+            >For X/dev-audience and the HN comment thread; doubles as
+            Showoff-Saturday material.</span
+          >
+        </li>
+        <li>
+          <b>Follower request → live build → gift it.</b>
+          <span class="fmt"
+            >Ask "drop your business, I'll build one on camera" — engagement
+            machine and endless episode format.</span
+          >
+        </li>
+      </ol>
+    </section>
+
+    <!-- ============================================================ PHASE 2 -->
+    <section id="phase2">
+      <p class="part-label">Phase 2 · Tuesday, October 6</p>
+      <h2>Launch-day runbook</h2>
+      <p class="sub">
+        Everything pre-written and frozen the weekend before: PH gallery (5–7
+        images), 60-second hero video, tagline, maker comment, Show HN title +
+        technical first comment, r/SideProject story, X thread, LinkedIn post,
+        launch email. Times below are Pacific — your CET timezone is an
+        advantage: 12:01 AM PT is 9:01 AM in France, so you're fresh for the
+        critical first six hours.
+      </p>
+
+      <div class="tablewrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time (PT)</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="tm">12:01 AM</td>
+              <td>
+                Product Hunt launch goes live. Post maker comment immediately
+                (the story: solo, why, what's different, honest ask for
+                feedback).
+              </td>
+            </tr>
+            <tr>
+              <td class="tm">12:05 AM</td>
+              <td>
+                Personal DMs to the crew list — "we're live, would love your
+                honest take in the comments." Individually written, never a vote
+                ask, never a mass blast.
+              </td>
+            </tr>
+            <tr>
+              <td class="tm">12:15 AM</td>
+              <td>
+                PH teaser-page followers get their automatic notification;
+                launch email goes out via Loops to the Launch Notify list.
+              </td>
+            </tr>
+            <tr>
+              <td class="tm">all morning</td>
+              <td>
+                Reply to <b>every</b> PH comment within 30 minutes. Steady beats
+                spiky: 25–50 votes/hour is the healthy pattern; target ~200
+                upvotes + 30 comments by hour 6.
+              </td>
+            </tr>
+            <tr>
+              <td class="tm">6:30 AM</td>
+              <td>
+                <b>Show HN</b> post (morning ET is peak HN): plain title, no
+                hype —
+                <span class="mono"
+                  >Show HN: I built an AI that generates a complete real website
+                  from one prompt</span
+                >
+                — with a technical first comment (architecture, model choices,
+                hard problems). Then stay in the thread all day; HN rewards the
+                author who engages.
+              </td>
+            </tr>
+            <tr>
+              <td class="tm">7:00 AM</td>
+              <td>
+                <b>r/SideProject</b> story post (what I built, why, how, live
+                URL, feedback ask) — the saved one-shot cannon.
+              </td>
+            </tr>
+            <tr>
+              <td class="tm">7:30 AM</td>
+              <td>
+                X launch thread (hero video + the story + PH link) and LinkedIn
+                launch post (vertical video, link in first comment). Pin both.
+              </td>
+            </tr>
+            <tr>
+              <td class="tm">through day</td>
+              <td>
+                Cross-engage: every HN/Reddit/PH question answered fast and
+                generously. Watch PostHog replays for funnel breakage; hotfix
+                fast — you deploy in minutes.
+              </td>
+            </tr>
+            <tr>
+              <td class="tm">evening</td>
+              <td>
+                Post a same-day numbers update on X/LinkedIn ("12 hours in: N
+                visitors, N sites generated") — the launch is itself
+                build-in-public content.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout red">
+        <h4>Hard rules — one violation can zero the whole day</h4>
+        <ul>
+          <li>
+            <b>Never ask anyone to upvote</b>, anywhere, in any wording. PH
+            discounts and HN shadowbans for it. Share the link; let people
+            decide.
+          </li>
+          <li>
+            HN: no marketing voice, no emoji, no "🚀". Write like an engineer
+            talking to engineers, disclose limitations proactively.
+          </li>
+          <li>
+            If HN flatlines (most Show HNs do), let it die gracefully — a second
+            Show HN is acceptable months later. Don't resubmit same-week.
+          </li>
+          <li>
+            Don't touch r/webdev or r/smallbusiness on launch day with promo —
+            they will remove it and possibly ban, burning future access.
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============================================================ PHASE 3 -->
+    <section id="phase3">
+      <p class="part-label">Phase 3 · Oct 7–14</p>
+      <h2>The harvest week</h2>
+      <p class="sub">
+        ~70% of a launch's lasting value arrives the week after. This is where
+        most people stop pushing; don't.
+      </p>
+      <ul class="check">
+        <li data-check-id="phase3:numbers-post">
+          <b>"We launched — here's exactly what happened" numbers post</b>
+          (LinkedIn, X, Indie Hackers): traffic, signups, conversions, what
+          worked, what flopped.
+          <span class="why"
+            >These retrospectives routinely outperform the launch itself; it's
+            Simons/Shlomo's signature move.</span
+          >
+        </li>
+        <li data-check-id="phase3:ph-badge">
+          <b>PH badge on the site</b>, launch-week follow-ups to everyone who
+          commented, thank-you replies all around.
+        </li>
+        <li data-check-id="phase3:cold-pitch">
+          <b>Cold-pitch Ben's Bites and The Rundown</b> now — with launch
+          results + the one genuinely novel angle (the moodboard, or the launch
+          numbers themselves).
+          <span class="why"
+            >A pitch with proof lands 10× better than a pre-launch one.</span
+          >
+        </li>
+        <li data-check-id="phase3:free-cannons">
+          <b>Fire the remaining free cannons</b>: DevHunt (dev-angle launch),
+          r/SaaS 60-day story post (numbers narrative), next r/nocode monthly
+          thread.
+        </li>
+        <li data-check-id="phase3:onboard-drip">
+          <b>Onboard the spike</b>: a 3-email drip in Loops for launch signups —
+          all drafted and ready to send:
+          <ul>
+            <li>
+              <b>Day 1: Build your first site in 60 seconds</b> — prompt,
+              generate, edit inline.
+              <span class="mono">campaign: cmtovsob600ab0jwvy8c6kii0</span>
+            </li>
+            <li>
+              <b>Day 3: The moodboard trick</b> — paste any URL as visual
+              reference, Ship Fast builds an original design inspired by it.
+              <span class="mono">campaign: cmtovx9ya00e20jx6il75dn6i</span>
+            </li>
+            <li>
+              <b>Day 7: Publish + when to upgrade</b> — deploy to free
+              subdomain, honest take on when Pro is worth it (₹999/mo).
+              <span class="mono">campaign: cmtovxaw11fsc0jv6lj77rst8</span>
+            </li>
+          </ul>
+          All links are mock (<span class="mono">ship-fast.ai</span>
+          placeholders). Update links and send each on the right day
+          post-launch.
+        </li>
+        <li data-check-id="phase3:retro-budget">
+          <b>Retro + budget decision</b>: with attribution data in hand, decide
+          the first paid unlocks if revenue appeared (Uneed $15 → X Premium →
+          TAAFT $347, in that order of proof).
+        </li>
+      </ul>
+
+      <h3>The numbers that matter (check every Friday)</h3>
+      <div class="cardgrid">
+        <div class="card">
+          <h4>Activation</h4>
+          <p>
+            Visitors → first generated site, and time-to-first-site. The single
+            metric Replit's growth hung on. Everything else is vanity until this
+            is strong.
+          </p>
+        </div>
+        <div class="card">
+          <h4>Attribution</h4>
+          <p>
+            Signups by <span class="mono">?ref=</span> source. After launch
+            week, this decides which channel gets your hours. Kill what doesn't
+            convert, double what does.
+          </p>
+        </div>
+        <div class="card">
+          <h4>Audience</h4>
+          <p>
+            LinkedIn + X followers, email list size, video view velocity. The
+            compounding asset — this is what makes launch #2 bigger than launch
+            #1.
+          </p>
+        </div>
+        <div class="card">
+          <h4>Revenue</h4>
+          <p>
+            Paying users and MRR — also your Friday-post content. Publishing it,
+            however small, is the strategy, not a side effect.
+          </p>
+        </div>
+      </div>
+
+      <div class="callout magenta" style="margin-top: 30px">
+        <h4>After Oct 14 — the loop continues</h4>
+        <p>
+          The engine doesn't stop at launch: the weekly rhythm from Phase 1
+          <i>is</i> the ongoing operation (Lovable still runs daily small
+          launches + monthly big ones; Cursor posted weekly for a year before it
+          hit). Launch day is one spike on a line that keeps rising because the
+          machine keeps running. When direction D's badge + SEO loops get built,
+          they bolt straight onto this running system.
+        </p>
+      </div>
+
+      <p class="srcnote">
+        <b>Grounding:</b> every mechanic here traces to the research in the
+        <a
+          href="https://claude.ai/code/artifact/b9c5c48f-4741-4480-abdd-59e6efae7210"
+          >Launch Arsenal</a
+        >
+        (2026-09-01): PH algorithm and timing, HN rules, per-subreddit
+        self-promo rules, platform liveness, free-tier limits, and the Lovable /
+        Bolt / Base44 / Replit / Cursor growth records. Dates assume PH account
+        created Sep 1; if you already have an aged PH account, pull launch day
+        earlier — the rest of the plan compresses cleanly to 4 weeks.
+      </p>
+    </section>
+  </div>
+</details>

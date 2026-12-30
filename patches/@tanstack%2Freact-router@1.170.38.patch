@@ -1,0 +1,80 @@
+diff --git a/dist/cjs/ScriptOnce.cjs b/dist/cjs/ScriptOnce.cjs
+index b00b7492b65dca1d98938c31c29a95b548076a66..8fc3fcd79f4522e618c29b678c74f6fd75c25fa9 100644
+--- a/dist/cjs/ScriptOnce.cjs
++++ b/dist/cjs/ScriptOnce.cjs
+@@ -10,6 +10,7 @@ function ScriptOnce({ children }) {
+ 	if (!(_tanstack_router_core_isServer.isServer ?? router.isServer)) return null;
+ 	return /* @__PURE__ */ (0, react_jsx_runtime.jsx)("script", {
+ 		nonce: router.options.ssr?.nonce,
++		suppressHydrationWarning: true,
+ 		dangerouslySetInnerHTML: { __html: children + ";document.currentScript.remove()" }
+ 	});
+ }
+diff --git a/dist/cjs/lazyRouteComponent.cjs b/dist/cjs/lazyRouteComponent.cjs
+index 251496c13b4830624e1d764d9005a9c7b54e38bf..8c3ebb27965b3b85ebacf17e3ef9186c9548eb90 100644
+--- a/dist/cjs/lazyRouteComponent.cjs
++++ b/dist/cjs/lazyRouteComponent.cjs
+@@ -18,6 +18,7 @@ function lazyRouteComponent(importer, exportName) {
+ 	let loadPromise;
+ 	let comp;
+ 	let error;
++	let usedThenable;
+ 	const load = () => {
+ 		if (!loadPromise) {
+ 			error = void 0;
+@@ -31,6 +32,7 @@ function lazyRouteComponent(importer, exportName) {
+ 				loadPromise = void 0;
+ 				error = err;
+ 			});
++			usedThenable = loadPromise;
+ 		}
+ 		return loadPromise;
+ 	};
+@@ -48,6 +50,7 @@ function lazyRouteComponent(importer, exportName) {
+ 		}
+ 		if (!comp) if (require_utils.reactUse) require_utils.reactUse(load());
+ 		else throw load();
++		else if (require_utils.reactUse && usedThenable) require_utils.reactUse(usedThenable);
+ 		return react.createElement(comp, props);
+ 	};
+ 	lazyComp.preload = load;
+diff --git a/dist/esm/ScriptOnce.js b/dist/esm/ScriptOnce.js
+index 5ea886ea2378f431f4a36d49a2a704dcb68f4b80..84d1c514086df15006822be006bd25cbf5ddb68b 100644
+--- a/dist/esm/ScriptOnce.js
++++ b/dist/esm/ScriptOnce.js
+@@ -10,6 +10,7 @@ function ScriptOnce({ children }) {
+ 	if (!(isServer ?? router.isServer)) return null;
+ 	return /* @__PURE__ */ jsx("script", {
+ 		nonce: router.options.ssr?.nonce,
++		suppressHydrationWarning: true,
+ 		dangerouslySetInnerHTML: { __html: children + ";document.currentScript.remove()" }
+ 	});
+ }
+diff --git a/dist/esm/lazyRouteComponent.js b/dist/esm/lazyRouteComponent.js
+index 216225ae48f77c1669d003257ad317493404650f..6cbad26e45b09ffd0f8ccc507b19dfc3e130ddb1 100644
+--- a/dist/esm/lazyRouteComponent.js
++++ b/dist/esm/lazyRouteComponent.js
+@@ -16,6 +16,7 @@ function lazyRouteComponent(importer, exportName) {
+ 	let loadPromise;
+ 	let comp;
+ 	let error;
++	let usedThenable;
+ 	const load = () => {
+ 		if (!loadPromise) {
+ 			error = void 0;
+@@ -29,6 +30,7 @@ function lazyRouteComponent(importer, exportName) {
+ 				loadPromise = void 0;
+ 				error = err;
+ 			});
++			usedThenable = loadPromise;
+ 		}
+ 		return loadPromise;
+ 	};
+@@ -46,6 +48,7 @@ function lazyRouteComponent(importer, exportName) {
+ 		}
+ 		if (!comp) if (reactUse) reactUse(load());
+ 		else throw load();
++		else if (reactUse && usedThenable) reactUse(usedThenable);
+ 		return React$1.createElement(comp, props);
+ 	};
+ 	lazyComp.preload = load;

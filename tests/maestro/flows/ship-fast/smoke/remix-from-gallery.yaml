@@ -1,0 +1,32 @@
+# Remixing a gallery preview carries its prompt back to the homepage form.
+#
+# This is the product's own "start from someone else's build" path: the Remix
+# control stores the prompt and hard-navigates to /?prompt=…, which prefills
+# the textarea and enables the submit CTA.
+#
+# Stops short of submitting. Generation needs an unspent allowance, and this
+# tier must stay safe to run against any environment.
+appId: ship-fast
+url: ${BASE_URL}/gallery
+env:
+  BASE_URL: http://localhost:3000
+tags:
+  - smoke
+  - anonymous
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      text: 'Remix'
+    timeout: 40000
+- tapOn:
+    text: 'Remix'
+- extendedWaitUntil:
+    visible:
+      id: 'prompt-form'
+    timeout: 30000
+# Enabled only when the textarea actually received the remixed prompt.
+- extendedWaitUntil:
+    visible:
+      id: 'submit-btn'
+    timeout: 20000

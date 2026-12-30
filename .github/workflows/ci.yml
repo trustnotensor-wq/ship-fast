@@ -1,0 +1,383 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Runs on EVERY push and PR, unconditionally — never behind a paths filter.
+  # A credential can be added in a commit that touches nothing else CI cares
+  # about, and this repo has already had real tokens reach permanent history
+  # because nothing scanned for them at any layer.
+  #
+  # Two complementary scans, both blocking:
+  #   1. the tracked tree at HEAD — catches anything currently present;
+  #   2. the newly pushed / proposed commits — catches a secret that was added
+  #      and then deleted again inside the same range, which (1) cannot see.
+  #
+  # A FULL-history scan is deliberately NOT here: this repo's existing history
+  # still contains ~100 pre-rotation findings, so a blocking full scan would
+  # make main and develop permanently red without preventing a single new leak.
+  # That audit lives in .github/workflows/secret-scan-history.yml (scheduled).
+  secret-scan:
+    name: Secret scan
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      # Installed from the pinned upstream release + checksum rather than via
+      # gitleaks-action: that action requires a paid GITLEAKS_LICENSE for
+      # organisation repos, and this must never be able to fail open.
+      - name: Install gitleaks
+        env:
+          GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          set -euo pipefail
+          curl -fsSL --proto '=https' --tlsv1.2 -o /tmp/gitleaks.tar.gz \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  /tmp/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+          sudo install -m 0755 /tmp/gitleaks /usr/local/bin/gitleaks
+          gitleaks version
+
+      - name: Scan the tracked tree
+        run: |
+          set -euo pipefail
+          gitleaks dir . \
+            --no-banner --redact=80 --verbose --exit-code 1 \
+            --config .gitleaks.toml
+
+      - name: Scan the new commits
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          zero=0000000000000000000000000000000000000000
+          if [ "$EVENT_NAME" = "pull_request" ] && [ -n "${BASE_SHA:-}" ] \
+            && git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
+            range="${BASE_SHA}..${HEAD_SHA}"
+          elif [ -n "${BEFORE_SHA:-}" ] && [ "$BEFORE_SHA" != "$zero" ] \
+            && git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+            range="${BEFORE_SHA}..${HEAD_SHA}"
+          else
+            # New branch, or a force-push whose old tip is gone: the tip commit
+            # is all we can honestly attribute to this push.
+            range="-1 ${HEAD_SHA}"
+          fi
+          echo "Scanning commit range: ${range}"
+          gitleaks git . \
+            --no-banner --redact=80 --verbose --exit-code 1 \
+            --config .gitleaks.toml \
+            --log-opts="${range}"
+
+  changes:
+    name: Detect changed areas
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 2
+    outputs:
+      frontend: ${{ steps.filter.outputs.frontend }}
+      backend: ${{ steps.filter.outputs.backend }}
+      packages: ${{ steps.filter.outputs.packages }}
+      scripts: ${{ steps.filter.outputs.scripts }}
+      config: ${{ steps.filter.outputs.config }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3.0.4
+        id: filter
+        with:
+          filters: |
+            frontend:
+              - 'src/**'
+              - 'server/**'
+            backend:
+              - 'convex/**'
+            packages:
+              - 'packages/**'
+            scripts:
+              - 'scripts/**'
+            config:
+              - 'bun.lock'
+              - 'package.json'
+              - 'tsconfig*.json'
+              - 'vite.config.*'
+              - 'vitest.config.*'
+              # Workflow edits change the gates themselves — a CI-only PR must
+              # still run the full gates it edits, not skip them vacuously.
+              - '.github/workflows/**'
+
+  lint:
+    name: Lint
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.backend == 'true' || needs.changes.outputs.packages == 'true' || needs.changes.outputs.scripts == 'true' || needs.changes.outputs.config == 'true'
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: latest
+
+      # node-gyp 13 (bunx-resolved for native deps like isolated-vm) requires
+      # Node >= 22.10 — worker_threads.markAsUncloneable does not exist on the
+      # runner default (20.x), so every install containing a native build
+      # crashes. Same pin deploy-convex.yml already carries.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      - name: Cache Bun dependencies
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.bun/install/cache
+            node_modules
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Lint
+        run: bun run lint
+
+  typecheck:
+    name: Typecheck
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.backend == 'true' || needs.changes.outputs.packages == 'true' || needs.changes.outputs.config == 'true' || needs.changes.outputs.scripts == 'true'
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: latest
+
+      # node-gyp 13 (bunx-resolved for native deps like isolated-vm) requires
+      # Node >= 22.10 — worker_threads.markAsUncloneable does not exist on the
+      # runner default (20.x), so every install containing a native build
+      # crashes. Same pin deploy-convex.yml already carries.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      - name: Cache Bun dependencies
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.bun/install/cache
+            node_modules
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Typecheck
+        run: bun run typecheck
+
+  # The deterministic page repairs (polish, page-repairs, cinematic, dead-id
+  # refs) are the last line between a model's broken markup and a visitor's
+  # screen. Their bun unit tests run in ~5 s; without this job a repair could
+  # break silently: e2c2a99f4 reordered the repairs and two polish tests
+  # failed on develop for four days while every other gate stayed green.
+  generation-repair-tests:
+    name: Generation repair tests
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.packages == 'true' || needs.changes.outputs.config == 'true'
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: latest
+
+      # Same Node pin as the other jobs (native deps need Node >= 22.10).
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      - name: Cache Bun dependencies
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.bun/install/cache
+            node_modules
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      # No provider keys: these tests are deterministic and must never need one.
+      - name: Generation repair tests
+        run: bun test src/features/generation/sitegen
+
+  build:
+    name: Build
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true' || needs.changes.outputs.packages == 'true' || needs.changes.outputs.config == 'true' || needs.changes.outputs.scripts == 'true'
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: latest
+
+      # node-gyp 13 (bunx-resolved for native deps like isolated-vm) requires
+      # Node >= 22.10 — worker_threads.markAsUncloneable does not exist on the
+      # runner default (20.x), so every install containing a native build
+      # crashes. Same pin deploy-convex.yml already carries.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      - name: Cache Bun dependencies
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.bun/install/cache
+            node_modules
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Repo hygiene verification
+        run: bun run verify:hygiene
+
+      - name: Change groups verification
+        run: bun run verify:change-groups
+
+      - name: Review readiness verification
+        run: bun run verify:review-readiness
+
+      - name: Build
+        run: bun run build
+
+      - name: Bundle boundary check
+        run: bun run verify:bundle
+
+      # NOTE: there is deliberately no `assert-no-secret-vite-vars` step here.
+      # This job has no Infisical injection and no application secrets, so the
+      # script inspected an empty environment and printed "No client-exposed
+      # secrets found." on every run — a guaranteed pass that proved nothing.
+      #
+      # The check that actually runs against a populated environment is the
+      # `ship-fast-client-secret-exposure-guard` Vite plugin (vite.config.ts),
+      # which executes during the real image build where `infisical run`
+      # supplies the variables. Do not re-add a step here unless this job is
+      # first given the same environment; a green vacuous check is worse than
+      # no check, because it reads as coverage.
+
+  release-gates:
+    name: Release verification gates
+    needs: changes
+    if: needs.changes.outputs.backend == 'true' || needs.changes.outputs.scripts == 'true' || needs.changes.outputs.packages == 'true' || needs.changes.outputs.frontend == 'true' || needs.changes.outputs.config == 'true'
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: latest
+
+      # node-gyp 13 (bunx-resolved for native deps like isolated-vm) requires
+      # Node >= 22.10 — worker_threads.markAsUncloneable does not exist on the
+      # runner default (20.x), so every install containing a native build
+      # crashes. Same pin deploy-convex.yml already carries.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      - name: Cache Bun dependencies
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.bun/install/cache
+            node_modules
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      # These verifiers existed but were never wired into CI, so nothing
+      # enforced them and they silently rotted.
+      - name: Providers
+        run: bun run verify:providers
+
+      - name: SEO / AEO
+        run: bun run verify:seo-aeo -- --static-only
+
+  # Relays this run's results to the PR as one comment, edited in place
+  # (.github/scripts/ci-pr-report.mjs). The fix-agent daemon gates and
+  # repairs its PRs on CI, but its GitHub App cannot read checks, statuses or
+  # Actions runs, and the daemon is reachable only over Tailscale, so it reads
+  # this comment instead. Only fix-agent PRs from this repo; skipped on a
+  # cancelled run so a superseded run never overwrites a newer report.
+  report:
+    name: CI report
+    needs:
+      [
+        secret-scan,
+        changes,
+        lint,
+        typecheck,
+        generation-repair-tests,
+        build,
+        release-gates,
+      ]
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'fix/agent-') }}
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: Post CI report to the PR
+        run: node .github/scripts/ci-pr-report.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          REPORT_JOB_NAME: CI report

@@ -1,0 +1,240 @@
+name: Build Image
+
+# Builds the ship-fast Docker image on Blacksmith (off exodus) and pushes to
+# GHCR. Staging auto-deploys on push to develop and production auto-deploys on
+# push to main, each through its dedicated Dokploy webhook.
+#
+# This moves the nixpacks build off exodus (7.6 GiB RAM) to Blacksmith's
+# runners, eliminating the memory exhaustion that was causing earlyoom to
+# kill Dokploy during staging deploys.
+#
+# Image: ghcr.io/shipfastai/ship-fast:{staging|prod}
+# Build: network-free, deterministic (see nixpacks.toml)
+# Trigger: push to develop → :staging (auto-deploys staging.ship-fast.ai)
+#          push to main     → :prod (auto-deploys ship-fast.ai)
+#
+# Deploy contract: the trigger step claims ref `ci/deploy`, a virtual ref only
+# CI emits. Dokploy's staging app watches branch ci/deploy and the dev app
+# watches branch `disabled`, so the fan-out wakes exactly the staging app no
+# matter which real branch triggered the build.
+
+on:
+  push:
+    branches: [main, develop]
+    # Only rebuild the image when build-affecting inputs change. convex/**
+    # also deploys via deploy-convex.yml, but the web bundle imports
+    # convex/lib/** (e.g. the Pro price book) and convex/_generated/**, so a
+    # change there must rebuild the image too: without it the 2026-11-05
+    # referral 50% change reached Convex but not the pricing page.
+    # docs/scripts/CI-only changes produce an identical image.
+    paths:
+      - 'src/**'
+      - 'convex/**'
+      - 'server/**'
+      - 'packages/**'
+      - 'patches/**'
+      - 'bun.lock'
+      - 'package.json'
+      - 'tsconfig*.json'
+      - 'vite.config.*'
+      - 'nixpacks.toml'
+      - '.github/workflows/build-image.yml'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Image tag to push and deploy (pushes to develop always use staging). dev builds like staging but does not auto-deploy.'
+        required: false
+        type: choice
+        options: [staging, prod, dev]
+        default: staging
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: build-image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and push image
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          # the prompt-history snapshot below needs every commit
+          fetch-depth: 0
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+
+      - name: Refresh prompt history snapshot
+        run: bun scripts/generate-prompt-history.ts
+
+      - name: Determine target
+        id: target
+        run: |
+          # Manual dispatch can override the tag; otherwise derive from branch.
+          # develop IS the staging deploy branch (there is no staging branch).
+          if [ -n "${{ inputs.tag }}" ]; then
+            TAG="${{ inputs.tag }}"
+          elif [ "${{ github.ref_name }}" = "develop" ]; then
+            TAG="staging"
+          else
+            TAG="prod"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          if [ "${TAG}" = "staging" ] || [ "${TAG}" = "dev" ]; then
+            echo "staging=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "staging=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install nixpacks
+        run: |
+          curl -sSL https://nixpacks.com/install.sh | bash -s -- --yes
+          nixpacks --version
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Vite inlines VITE_*/NEXT_PUBLIC_* (and defined MEDUSA_*) vars into the
+      # client bundle AT BUILD TIME. On Dokploy these came from the app env as
+      # build args; in CI they come from these secrets (public build-time keys
+      # only — no CLERK_SECRET_KEY/Stripe/etc. which must never be baked).
+      - name: Write build env
+        env:
+          BUILD_ENV_STAGING: ${{ secrets.BUILD_ENV_STAGING }}
+          BUILD_ENV_PROD: ${{ secrets.BUILD_ENV_PROD }}
+          TAG: ${{ steps.target.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if [ "${TAG}" = "staging" ] || [ "${TAG}" = "dev" ]; then
+            printf '%s' "${BUILD_ENV_STAGING}" > build.env
+          else
+            printf '%s' "${BUILD_ENV_PROD}" > build.env
+          fi
+          # Mask values so they never print in logs (publishable keys, but
+          # keep them out of transcripts anyway)
+          while IFS='=' read -r key val; do
+            [ -n "${val:-}" ] && echo "::add-mask::${val}"
+          done < build.env
+          wc -l build.env
+
+      - name: Build image
+        env:
+          TAG: ${{ steps.target.outputs.tag }}
+          STAGING: ${{ steps.target.outputs.staging }}
+        run: |
+          set -euo pipefail
+          IMAGE="ghcr.io/shipfastai/ship-fast:${TAG}"
+          echo "[timing] build start: $(date +%s)"
+          # Override build-cmd to skip verify:config-drift — it checks for env
+          # vars (CLERK_SECRET_KEY, STRIPE_SECRET_KEY, etc.) that exist on
+          # Dokploy but not in CI. The vite build itself is network-free and
+          # doesn't need them. Verify runs on Dokploy at deploy time instead.
+          envargs=()
+          # `|| [ -n "$line" ]` is required: GitHub strips the trailing newline
+          # on secrets, so the last line of build.env is unterminated and a
+          # plain `while read` silently drops it.
+          while IFS= read -r line || [ -n "${line}" ]; do
+            [ -n "${line}" ] && envargs+=(-e "${line}")
+          done < build.env
+          nixpacks build . \
+            --tag "${IMAGE}" \
+            --tag "ghcr.io/shipfastai/ship-fast:${TAG}-${{ github.sha }}" \
+            --build-cmd "NODE_ENV=production bun run build && test -f .output/server/index.mjs && { test -n \"\$RELEASE_SHA\" && echo \"\$RELEASE_SHA\" > .output/release-sha || true; }" \
+            -e STAGING="${STAGING}" \
+            -e RELEASE_SHA="${{ github.sha }}" \
+            "${envargs[@]}" \
+            -v
+          echo "[timing] build end: $(date +%s)"
+
+      - name: Push image
+        env:
+          TAG: ${{ steps.target.outputs.tag }}
+        run: |
+          set -euo pipefail
+          docker push ghcr.io/shipfastai/ship-fast:${TAG}
+          docker push ghcr.io/shipfastai/ship-fast:${TAG}-${{ github.sha }}
+
+      - name: Trigger Dokploy deploy (staging)
+        if: steps.target.outputs.tag == 'staging'
+        env:
+          DOKPLOY_STAGING_WEBHOOK: ${{ secrets.DOKPLOY_STAGING_WEBHOOK }}
+          TAG: ${{ steps.target.outputs.tag }}
+        run: |
+          set -euo pipefail
+          # --fail-with-body: a rejected deploy (e.g. Dokploy's auto-deploy
+          # toggle off) must fail this step — plain -sS printed the rejection
+          # and then "deploy triggered", masking a real outage on 2026-10-04.
+          # Claim a virtual ref only CI emits (ci/deploy). Dokploy matches apps
+          # by branch: the staging app watches ci/deploy, the dev app watches
+          # `disabled`, so this fan-out wakes exactly one app regardless of
+          # which real branch this run was for. If we claimed the real ref
+          # (refs/heads/main), every app whose branch matched it would deploy.
+          curl -sS --fail-with-body -X POST "${DOKPLOY_STAGING_WEBHOOK}" \
+            -H "Content-Type: application/json" \
+            -H "X-GitHub-Event: push" \
+            -d "{\"ref\":\"refs/heads/ci/deploy\",\"repository\":{\"clone_url\":\"https://github.com/ShipFastAI/ship-fast.git\"},\"head_commit\":{\"id\":\"${{ github.sha }}\"}}"
+          echo "${TAG} deploy triggered"
+
+      # Main pushes and explicit manual prod dispatches use the same dedicated
+      # production webhook and virtual ref, so staging cannot wake production.
+      - name: Trigger Dokploy deploy (prod)
+        if: steps.target.outputs.tag == 'prod' && (github.event_name == 'workflow_dispatch' || github.ref_name == 'main')
+        env:
+          DOKPLOY_PROD_WEBHOOK: ${{ secrets.DOKPLOY_PROD_WEBHOOK }}
+          TAG: ${{ steps.target.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if [ -z "${DOKPLOY_PROD_WEBHOOK:-}" ]; then
+            echo "::error::DOKPLOY_PROD_WEBHOOK is not set — prod will NOT be deployed."
+            exit 1
+          fi
+          curl -sS --fail-with-body -X POST "${DOKPLOY_PROD_WEBHOOK}" \
+            -H "Content-Type: application/json" \
+            -H "X-GitHub-Event: push" \
+            -d "{\"ref\":\"refs/heads/ci/deploy-prod\",\"repository\":{\"clone_url\":\"https://github.com/ShipFastAI/ship-fast.git\"},\"head_commit\":{\"id\":\"${{ github.sha }}\"}}"
+          echo "${TAG} deploy triggered"
+
+      # Sourcemaps are uploaded AFTER push+deploy so a LogRocket outage never
+      # blocks app availability. The .map files live in the image on purpose
+      # (nixpacks.toml) — extract .output from the built image instead of
+      # running a second full `bun run build` (former upload-sourcemaps.yml).
+      - name: Extract .output from built image
+        env:
+          TAG: ${{ steps.target.outputs.tag }}
+        run: |
+          set -euo pipefail
+          cid=$(docker create "ghcr.io/shipfastai/ship-fast:${TAG}")
+          docker cp "${cid}:/app/.output" .output
+          docker rm "${cid}"
+          echo "map files: $(find .output -name '*.map' | wc -l)"
+
+      # Regression guard for the 2026-10-08 prod outage: a `define` once baked
+      # `secret: ""` into the server bundle, ignoring the runtime container
+      # env and 403ing every secret-gated Convex call. Refuse to publish an
+      # image whose server bundle contains an empty secret literal.
+      - name: Verify no baked empty secret
+        run: |
+          if grep -rnE "secret:[[:space:]]*\"\"" .output/server; then
+            echo "::error::Server bundle contains a baked empty secret literal — a process.env define leaked. See vite.config.ts ssr.define comment."
+            exit 1
+          fi
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: latest
+
+      - name: Upload sourcemaps to LogRocket
+        env:
+          LOGROCKET_APIKEY: ${{ secrets.LOGROCKET_APIKEY }}
+          LOGROCKET_APP_ID: ${{ secrets.LOGROCKET_APP_ID }}
+          RELEASE_SHA: ${{ github.sha }}
+        run: bun run upload:sourcemaps

@@ -1,0 +1,253 @@
+import type { Doc, Id } from '../../_generated/dataModel'
+import type { MutationCtx } from '../../_generated/server'
+import { recordOperationalGenerationEvent } from './session_operational_notifications'
+import { insertPreviewWithIndex } from './session_preview_index_helpers'
+import { scheduleSiteCssCompile } from '../site_css_schedule'
+
+type OperationalNotificationReference = Parameters<
+  MutationCtx['scheduler']['runAfter']
+>[1]
+
+export async function upsertSiteSpec(
+  ctx: Pick<MutationCtx, 'db'>,
+  sessionId: Id<'sessions'>,
+  specJson: string | undefined,
+  now: number,
+) {
+  if (specJson === undefined) return
+
+  const existingSpec = await ctx.db
+    .query('siteSpecs')
+    .withIndex('by_sessionId', (index) => index.eq('sessionId', sessionId))
+    .first()
+
+  existingSpec === null
+    ? await ctx.db.insert('siteSpecs', {
+        sessionId,
+        specJson,
+        createdAt: now,
+        updatedAt: now,
+      })
+    : await ctx.db.patch(existingSpec._id, {
+        specJson,
+        updatedAt: now,
+      })
+}
+
+export async function upsertHomeGeneratedModule(
+  ctx: Pick<MutationCtx, 'db' | 'scheduler'>,
+  sessionId: Id<'sessions'>,
+  source: string | undefined,
+  now: number,
+) {
+  if (source === undefined) return
+  await upsertGeneratedModule(ctx, sessionId, 'home', source, now)
+}
+
+/**
+ * Upsert a generated module (page) by moduleKey.
+ * Used for both the homepage ('home') and subpages ('about', 'pricing', etc.).
+ */
+export async function upsertGeneratedModule(
+  ctx: Pick<MutationCtx, 'db' | 'scheduler'>,
+  sessionId: Id<'sessions'>,
+  moduleKey: string,
+  source: string,
+  now: number,
+) {
+  const existingModule = await ctx.db
+    .query('generatedModules')
+    .withIndex('by_sessionId_moduleKey', (index) =>
+      index.eq('sessionId', sessionId).eq('moduleKey', moduleKey),
+    )
+    .first()
+
+  existingModule === null
+    ? await ctx.db.insert('generatedModules', {
+        sessionId,
+        moduleKey,
+        source,
+        status: 'succeeded',
+        createdAt: now,
+        updatedAt: now,
+      })
+    : await ctx.db.patch(existingModule._id, {
+        source,
+        status: 'succeeded',
+        updatedAt: now,
+      })
+  await scheduleSiteCssCompile(ctx, source)
+}
+
+export async function cloneCachedGeneratedArtifacts(
+  ctx: Pick<MutationCtx, 'db' | 'scheduler'>,
+  args: {
+    cachedSession: Doc<'sessions'>
+    targetSessionId: Id<'sessions'>
+    userId?: string
+    anonymousClientIdHash?: string
+    now: number
+    sendOperationalNotification: OperationalNotificationReference
+  },
+): Promise<boolean> {
+  const latestPreview = await ctx.db
+    .query('previews')
+    .withIndex('by_sessionId_version', (index) =>
+      index.eq('sessionId', args.cachedSession._id),
+    )
+    .order('desc')
+    .first()
+  const homeModule = await ctx.db
+    .query('generatedModules')
+    .withIndex('by_sessionId_moduleKey', (index) =>
+      index.eq('sessionId', args.cachedSession._id).eq('moduleKey', 'home'),
+    )
+    .first()
+  const siteSpec = await ctx.db
+    .query('siteSpecs')
+    .withIndex('by_sessionId', (index) =>
+      index.eq('sessionId', args.cachedSession._id),
+    )
+    .first()
+
+  if (latestPreview === null || homeModule?.source === undefined) {
+    return false
+  }
+
+  const generatedSource = latestPreview.generatedSource ?? homeModule.source
+  const siteSpecJson =
+    latestPreview.siteSpecJson ?? siteSpec?.specJson ?? siteSpec?.spec
+
+  // Every page, not just home: the homepage nav links its subpages, so a
+  // home-only clone shipped every one of those links dead.
+  const pageModules = await ctx.db
+    .query('generatedModules')
+    .withIndex('by_sessionId_moduleKey', (index) =>
+      index.eq('sessionId', args.cachedSession._id),
+    )
+    .collect()
+  for (const page of pageModules) {
+    if (page.status !== 'succeeded') continue
+    await ctx.db.insert('generatedModules', {
+      sessionId: args.targetSessionId,
+      moduleKey: page.moduleKey,
+      source: page.source,
+      status: 'succeeded',
+      createdAt: args.now,
+      updatedAt: args.now,
+    })
+    await scheduleSiteCssCompile(ctx, page.source)
+  }
+
+  if (siteSpecJson !== undefined) {
+    await ctx.db.insert('siteSpecs', {
+      sessionId: args.targetSessionId,
+      specJson: siteSpecJson,
+      createdAt: args.now,
+      updatedAt: args.now,
+    })
+  }
+
+  const cachedTasks = await ctx.db
+    .query('tasks')
+    .withIndex('by_sessionId', (index) =>
+      index.eq('sessionId', args.cachedSession._id),
+    )
+    .take(25)
+  const tasksToClone: Array<
+    Partial<Doc<'tasks'>> & {
+      taskKey?: string
+      taskId?: string
+      title: string
+      status: string
+      order?: number
+    }
+  > =
+    cachedTasks.length > 0
+      ? cachedTasks
+      : [
+          {
+            taskKey: 'homepage',
+            title: 'Generate homepage',
+            status: 'succeeded',
+            order: 0,
+          },
+        ]
+
+  for (const [index, task] of tasksToClone.entries()) {
+    const taskKey = task.taskKey ?? task.taskId ?? `task-${index}`
+    const taskFields = {
+      taskKey,
+      taskId: task.taskId,
+      title: task.title,
+      status: task.status === 'failed' ? 'succeeded' : task.status,
+      order: task.order ?? index,
+      filename: task.filename,
+      description: task.description,
+      dependsOn: task.dependsOn,
+      files: task.files,
+      actions: task.actions,
+      updatedAt: args.now,
+    }
+    const existingTask = await ctx.db
+      .query('tasks')
+      .withIndex('by_sessionId_taskKey', (taskIndex) =>
+        taskIndex.eq('sessionId', args.targetSessionId).eq('taskKey', taskKey),
+      )
+      .first()
+
+    existingTask === null
+      ? await ctx.db.insert('tasks', {
+          sessionId: args.targetSessionId,
+          ...taskFields,
+          createdAt: args.now,
+        })
+      : await ctx.db.patch(existingTask._id, taskFields)
+  }
+
+  await insertPreviewWithIndex(ctx, {
+    sessionId: args.targetSessionId,
+    version: 1,
+    generatedSource,
+    siteSpecJson,
+    source: 'generation',
+    createdAt: args.now,
+  })
+
+  await ctx.db.insert('generationEvents', {
+    sessionId: args.targetSessionId,
+    eventType: 'preview_ready',
+    message: 'Generated preview restored from prompt cache',
+    previewVersion: 1,
+    createdAt: args.now,
+  })
+
+  await recordOperationalGenerationEvent(
+    ctx,
+    {
+      sessionId: args.targetSessionId,
+      eventType: 'cache_hit',
+      message: 'Duplicate prompt cloned cached generated session',
+      cacheHit: true,
+      provider: 'prompt-cache-clone',
+      elapsedMs: 0,
+      cost: 0,
+      userId: args.userId,
+      anonymousClientIdHash: args.anonymousClientIdHash,
+      createdAt: args.now,
+    },
+    args.sendOperationalNotification,
+  )
+
+  await ctx.db.patch(args.targetSessionId, {
+    status: 'preview_ready',
+    homepageReady: true,
+    ready: true,
+    previewVersion: 1,
+    elapsed: 0,
+    cost: 0,
+    updatedAt: args.now,
+  })
+
+  return true
+}

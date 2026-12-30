@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh MaxMind GeoLite2-Country twice weekly
+
+[Timer]
+OnCalendar=Wed,Sat 06:00 UTC
+Persistent=true
+RandomizedDelaySec=30m
+
+[Install]
+WantedBy=timers.target

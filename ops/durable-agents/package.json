@@ -1,0 +1,23 @@
+{
+  "name": "@ship-fast/durable-agents",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Durable LogRocket bug-hunting agents (pi-durable) that run on exodus and report to Slack.",
+  "engines": {
+    "node": ">=22.19"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/main.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit --pretty false"
+  },
+  "dependencies": {
+    "@earendil-works/chord": "1.0.3",
+    "@earendil-works/pi-ai": "1.0.3",
+    "@earendil-works/pi-durable": "1.0.3",
+    "sharp": "0.35.5"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2"
+  }
+}

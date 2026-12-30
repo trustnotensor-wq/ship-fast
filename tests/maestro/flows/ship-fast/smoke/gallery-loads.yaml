@@ -1,0 +1,27 @@
+# The public gallery renders its own page chrome.
+#
+# Deliberately asserts only viewport-independent furniture. Card contents are
+# live data, and several header items ("Explore", the search field) are
+# responsive — asserting on those made this fail depending on window size and
+# on whatever the dev deployment currently contains.
+#
+# Waits on the static header first and allows a longer budget than the other
+# smoke flows: this page is backed by live Convex data and intermittently took
+# longer than 20s to paint, which flaked the run.
+appId: ship-fast
+url: ${BASE_URL}/gallery
+env:
+  BASE_URL: http://localhost:3000
+tags:
+  - smoke
+  - anonymous
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: 'SHIP FAST home'
+    timeout: 40000
+- extendedWaitUntil:
+    visible:
+      text: 'Gallery'
+    timeout: 40000

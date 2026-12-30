@@ -1,0 +1,68 @@
+# Deployed on exodus by Dokploy (compose app `ship-fast-agents`, environment
+# ship-fast/production), which reads THIS file from `main`. CI
+# (.github/workflows/durable-agents-image.yml) pushes `:prod` and then calls the
+# app's deploy webhook; nothing else deploys it. The compose project name is
+# `ship-fast-agents`, so the volume below is the one the agents have always used.
+#
+# exodus serves production. Every limit below exists so that this container
+# can never take resources prod needs, and is the first thing to die if the
+# host runs short.
+services:
+  agents:
+    # Built by CI, never on exodus. CI moves `:prod` to the main commit it just
+    # built, then triggers the deploy; `always` makes that deploy pull it.
+    image: ghcr.io/shipfastai/ship-fast-agents:prod
+    pull_policy: always
+    container_name: ship-fast-agents
+    restart: unless-stopped
+    # Written by Dokploy next to this file on every deploy, from the app's env:
+    # `${{vault.prod.KEY}}` references resolved from Infisical prod. Rotate a
+    # secret in Infisical, then re-run the image workflow on main to redeploy.
+    env_file: .env
+    volumes:
+      - agents-data:/data
+    # Operator API on the Tailscale address only, never the public interface.
+    ports:
+      - '100.113.187.15:4790:4790'
+    # Measured peak during a run: ~232 MiB (daemon + LogRocket CLI child).
+    mem_limit: 640m
+    # Equal to mem_limit: no swap, so the agent cannot push the host (already
+    # swapping) into heavier swapping. Over the limit, only this container OOMs.
+    memswap_limit: 640m
+    # One of the four vCPUs at most.
+    cpus: 1.0
+    # A runaway shell (the model has bash) cannot fork-bomb the host.
+    pids_limit: 256
+    # Under host memory pressure the kernel and earlyoom pick this before prod.
+    oom_score_adj: 800
+    security_opt:
+      - no-new-privileges:true
+    # The daemon runs as root with only these (Docker's default set has 14).
+    # SETUID/SETGID let agent-shell drop the model's commands to `node`;
+    # KILL lets it stop the model's timed-out commands (a different uid);
+    # CHOWN/DAC_OVERRIDE/FOWNER let it own /data and clear the model's
+    # scratch files in /tmp. No NET_*, SYS_*, MKNOD or SETPCAP.
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - KILL
+      - SETUID
+      - SETGID
+    # The harness checkpoints on SIGTERM; in-flight runs resume on the next start.
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: '3'
+
+# External: Dokploy runs `docker compose down --volumes` on some redeploys,
+# which never deletes an external volume. It holds the SQLite checkpoints and
+# the ledger; losing it loses every in-flight run.
+volumes:
+  agents-data:
+    external: true
+    name: ship-fast-agents_agents-data

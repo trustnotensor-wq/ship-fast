@@ -1,0 +1,25 @@
+diff --git a/dist/esm/type-generator/json-schema-to-ts.js b/dist/esm/type-generator/json-schema-to-ts.js
+index 4081b453d6c90e5729ee870a7df8e75eba4c1410..c9460e763bac9853acd1d7ae2bbe06f36bf04e75 100644
+--- a/dist/esm/type-generator/json-schema-to-ts.js
++++ b/dist/esm/type-generator/json-schema-to-ts.js
+@@ -48,6 +48,10 @@ function jsonSchemaToTypeScript(schema, typeName) {
+ function schemaToType(schema) {
+ 	if (typeof schema !== "object") return "unknown";
+ 	const schemaType = schema.type;
++	// Literal/enum constraints carry the allowed values; they must win over the
++	// primitive `type` or the model only ever sees `string` and guesses values.
++	if ("const" in schema) return JSON.stringify(schema.const);
++	if (Array.isArray(schema.enum)) return schema.enum.map((v) => JSON.stringify(v)).join(" | ");
+ 	if (schemaType === "string") return "string";
+ 	if (schemaType === "number" || schemaType === "integer") return "number";
+ 	if (schemaType === "boolean") return "boolean";
+@@ -62,7 +66,8 @@ function schemaToType(schema) {
+ 		return `{\n${Object.entries(properties).map(([key, propSchema]) => {
+ 			const optional = required.has(key) ? "" : "?";
+ 			const propType = schemaToType(propSchema);
+-			return `  ${/^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(key) ? key : `"${key}"`}${optional}: ${propType};`;
++			const doc = propSchema && typeof propSchema.description === "string" ? `  /** ${propSchema.description.replace(/\*\//g, "* /")} */\n` : "";
++			return `${doc}  ${/^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(key) ? key : `"${key}"`}${optional}: ${propType};`;
+ 		}).join("\n")}\n}`;
+ 	}
+ 	if (schema.enum) return schema.enum.map((v) => JSON.stringify(v)).join(" | ");

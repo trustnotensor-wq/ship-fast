@@ -1,0 +1,70 @@
+# Gitleaks configuration for ship-fast.
+#
+# Consumed by:
+#   - .githooks/pre-commit                      staged content, blocking, local
+#   - .github/workflows/ci.yml  `secret-scan`   pushed range + tracked tree, blocking
+#   - .github/workflows/secret-scan-history.yml full history, manual/scheduled, reporting
+#
+# Policy: the default ruleset is used IN FULL. No rule is ever disabled
+# globally. The allowlists below are PATH-scoped, and every entry says why that
+# path cannot hold a live ship-fast credential. An unexplained entry here is
+# how the next leak gets through — always add the reason.
+#
+# Deliberately NOT allowlisted: `.env*`. Those files are gitignored, so they
+# never reach a scan on their own; but if somebody `git add -f`s one, the hook
+# must still block it.
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Paths that cannot contain a live ship-fast credential"
+
+# Obvious documentation placeholders, matched against the secret itself.
+regexTarget = "match"
+regexes = [
+  '''(?i)(your|my|the)[-_ ]?(api[-_ ]?key|token|secret|password)''',
+  '''(?i)(xxxx+|yyyy+|zzzz+|abc123|1234567890|changeme|placeholder|example|dummy|redacted|replace[-_ ]?me|todo)''',
+  '''(?i)<[a-z0-9_-]{3,40}>''',
+]
+
+paths = [
+  # ---- Build output / caches: never committed, only seen by a tree scan ----
+  '''(^|/)node_modules/''',
+  '''^\.output/''',
+  '''^\.next/''',
+  '''^dist/''',
+  '''^\.forge/''',
+  '''^\.pixel/''',
+  '''^\.trash/''',
+  '''^sessions/''',
+  '''^dogfood-output/''',
+  '''^artifacts/''',
+  '''^coverage/''',
+
+  # ---- Local, gitignored agent/editor MCP configs ----
+  '''^\.cursor/mcp\.json$''',
+  '''^\.vscode/mcp\.json$''',
+  '''^\.mcp\.json$''',
+  '''^\.devin/mcp_config\.local\.json$''',
+
+  # ---- Vendored third-party browser bundles ----
+  # Clerk's shipped bundle embeds Clerk's OWN public analytics key
+  # (`amplitudeApiKey`). Public by design and not ours to rotate.
+  '''(^|/)public/scripts/clerk-browser-auth\.js$''',
+  '''(^|/)public/scripts/openui-island\.js$''',
+
+  # ---- Generated demo/registry pages ----
+  # `ship-fast-blocks` registry pages are LLM-generated marketing/docs demos
+  # containing fabricated illustrative keys (`sk_live_abc123xyz789`,
+  # `Authorization: Bearer <fake>`) rendered as sample code. Path-scoped, so a
+  # real key committed anywhere else still fails the build.
+  '''(^|/)packages/ship-fast-blocks/src/registry/pages/''',
+
+  # ---- Lockfiles: integrity hashes read as high-entropy secrets ----
+  '''(^|/)bun\.lock$''',
+  '''(^|/)bun\.lockb$''',
+  '''(^|/)package-lock\.json$''',
+  '''(^|/)pnpm-lock\.yaml$''',
+  '''(^|/)yarn\.lock$''',
+]

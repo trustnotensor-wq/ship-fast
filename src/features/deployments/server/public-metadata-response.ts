@@ -1,0 +1,197 @@
+import { ConvexHttpClient } from 'convex/browser'
+
+import { api } from '../../../../convex/_generated/api'
+import { isUnsafePublicPreviewHtml } from '../../../../convex/lib/preview_html_safety'
+import { createAppRobotsTxt } from './app-robots-policy'
+import {
+  createLlmsTxt,
+  createRobotsTxt,
+  createSitemapXml,
+  extractExportMetadata,
+  normalizeSiteUrl,
+} from '@/features/exports/services/html-export-files'
+import {
+  BASE_DOMAIN,
+  HOME_DESCRIPTION,
+  SITE_NAME,
+  SITE_URL,
+} from '@/lib/site-config'
+import { createRuntimeConvexHttpClient } from '@/shared/convex/http-client'
+import { getDeploymentSlugFromHostname } from './subdomain-slug'
+
+type PublicMetadataKind = 'llms' | 'robots' | 'sitemap'
+type PublicMetadataClient = Pick<ConvexHttpClient, 'query'>
+
+type PublicMetadataOptions = {
+  slug?: string
+  client?: PublicMetadataClient
+}
+
+const contentTypes: Record<PublicMetadataKind, string> = {
+  llms: 'text/plain; charset=utf-8',
+  robots: 'text/plain; charset=utf-8',
+  sitemap: 'application/xml; charset=utf-8',
+}
+
+function responseHeaders(kind: PublicMetadataKind): HeadersInit {
+  return {
+    'cache-control': 'public, max-age=60, stale-while-revalidate=300',
+    'content-type': contentTypes[kind],
+  }
+}
+
+function normalizeSlug(value: string | undefined): string | undefined {
+  const slug = String(value ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 64)
+  return slug || undefined
+}
+
+function requestHostname(request: Request): string {
+  const forwardedHost = request.headers.get('x-forwarded-host')
+  const rawHost = forwardedHost ?? new URL(request.url).host
+  return rawHost.split(',')[0]?.trim().split(':')[0]?.toLowerCase() ?? ''
+}
+
+export function getDeploymentSlugFromRequest(
+  request: Request,
+): string | undefined {
+  return getDeploymentSlugFromHostname(requestHostname(request))
+}
+
+// Re-exported for callers that historically imported the hostname resolver
+// from this module.
+export { getDeploymentSlugFromHostname } from './subdomain-slug'
+
+function createAppLlmsTxt(): string {
+  return `# ${SITE_NAME}\n\n> ${HOME_DESCRIPTION}\n\n- Site URL: ${SITE_URL}/\n- Primary page: /\n- Public gallery: /gallery\n- Pricing: /pricing\n- Generated deployments expose robots.txt, sitemap.xml, and llms.txt metadata from their published preview.\n`
+}
+
+function createAppSitemapXml(): string {
+  // Public, indexable marketing surfaces only. Auth-gated routes
+  // (/referrals, /my-sites) are excluded — listing a noindex page in a sitemap
+  // sends a contradictory signal to crawlers.
+  const pages = ['/', '/gallery', '/pricing', '/partners', '/privacy', '/terms']
+  const lastmod = new Date().toISOString().slice(0, 10)
+  const body = pages
+    .map(
+      (path) =>
+        `  <url>\n    <loc>${SITE_URL}${path}</loc>\n    <lastmod>${lastmod}</lastmod>\n  </url>`,
+    )
+    .join('\n')
+
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`
+}
+
+function appMetadataBody(kind: PublicMetadataKind): string {
+  // App policy, not the generated-site policy: private application routes
+  // must be disallowed without touching what customer exports publish.
+  if (kind === 'robots') return createAppRobotsTxt(SITE_URL)
+  if (kind === 'sitemap') return createAppSitemapXml()
+  return createAppLlmsTxt()
+}
+
+function deploymentMetadataBody(
+  kind: PublicMetadataKind,
+  siteUrl: string,
+  previewSource: string,
+): string {
+  if (kind === 'robots') return createRobotsTxt(siteUrl)
+  if (kind === 'sitemap') return createSitemapXml(siteUrl)
+  return createLlmsTxt(siteUrl, extractExportMetadata(previewSource))
+}
+
+export async function createPublicMetadataResponse(
+  kind: PublicMetadataKind,
+  request: Request,
+  options: PublicMetadataOptions = {},
+): Promise<Response> {
+  const slug =
+    normalizeSlug(options.slug) ?? getDeploymentSlugFromRequest(request)
+
+  if (slug === undefined) {
+    return new Response(appMetadataBody(kind), {
+      headers: responseHeaders(kind),
+    })
+  }
+
+  const client = options.client ?? createRuntimeConvexHttpClient()
+  let deployment: Awaited<ReturnType<typeof client.query>>
+  let preview: Awaited<ReturnType<typeof client.query>>
+  try {
+    ;[deployment, preview] = await Promise.all([
+      client.query(api.sessions.getDeploymentBySlug, { slug }),
+      client.query(api.sessions.getPublicPreview, { lookup: slug }),
+    ])
+  } catch {
+    return new Response('Deployment metadata is unavailable', {
+      status: 503,
+      headers: { 'content-type': 'text/plain; charset=utf-8' },
+    })
+  }
+
+  if (deployment === null || deployment.status !== 'ready') {
+    return new Response('Deployment metadata not found', {
+      status: 404,
+      headers: { 'content-type': 'text/plain; charset=utf-8' },
+    })
+  }
+
+  const previewSource =
+    typeof preview?.generatedSource === 'string' ? preview.generatedSource : ''
+
+  if (
+    preview === null ||
+    preview.generatedSource === undefined ||
+    typeof preview.generatedSource !== 'string' ||
+    previewSource.trim() === '' ||
+    isUnsafePublicPreviewHtml(previewSource)
+  ) {
+    return new Response(
+      isUnsafePublicPreviewHtml(previewSource)
+        ? 'Deployment metadata is not available'
+        : 'Deployment metadata is not ready yet',
+      {
+        status: isUnsafePublicPreviewHtml(previewSource) ? 422 : 202,
+        headers: { 'content-type': 'text/plain; charset=utf-8' },
+      },
+    )
+  }
+
+  if (
+    typeof deployment.previewVersion === 'number' &&
+    typeof preview.previewVersion === 'number' &&
+    preview.previewVersion > deployment.previewVersion
+  ) {
+    return new Response('Deployment metadata is not ready yet', {
+      status: 202,
+      headers: { 'content-type': 'text/plain; charset=utf-8' },
+    })
+  }
+
+  if (
+    typeof deployment.sessionId === 'string' &&
+    typeof preview.sessionId === 'string' &&
+    preview.sessionId !== deployment.sessionId
+  ) {
+    return new Response('Deployment metadata is not available', {
+      status: 422,
+      headers: { 'content-type': 'text/plain; charset=utf-8' },
+    })
+  }
+
+  const siteUrl =
+    normalizeSiteUrl(deployment.url) ??
+    `https://${deployment.slug}.${BASE_DOMAIN}`
+
+  return new Response(deploymentMetadataBody(kind, siteUrl, previewSource), {
+    headers: {
+      ...responseHeaders(kind),
+      'x-ship-fast-deployment': deployment.slug,
+      'x-ship-fast-preview-version': String(preview.previewVersion ?? ''),
+    },
+  })
+}

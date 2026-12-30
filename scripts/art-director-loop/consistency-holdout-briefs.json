@@ -1,0 +1,167 @@
+[
+  {
+    "id": "u01-a-mobile-knife-sharpening-service",
+    "prompt": "A mobile knife-sharpening service that drives to farmers markets around Portland on weekends",
+    "siteKind": "unfamiliar"
+  },
+  {
+    "id": "u02-landing-page-for-a",
+    "prompt": "Landing page for a B2B tool that reconciles freight invoices against carrier contracts for mid-size shippers",
+    "siteKind": "unfamiliar"
+  },
+  {
+    "id": "u03-personal-site-for-a",
+    "prompt": "Personal site for a retired merchant navy captain who now restores antique clocks and takes commissions",
+    "siteKind": "unfamiliar"
+  },
+  {
+    "id": "u04-kindergarten-in-lyon-bilingual",
+    "prompt": "Kindergarten in Lyon, bilingual French-German, with a forest-school afternoon program",
+    "siteKind": "unfamiliar"
+  },
+  {
+    "id": "u05-a-subscription-box-of",
+    "prompt": "A subscription box of rare hot sauces from small producers in Mexico and Thailand",
+    "siteKind": "unfamiliar"
+  },
+  {
+    "id": "u06-open-source-cli-that-diffs",
+    "prompt": "Open-source CLI that diffs Terraform state across cloud accounts and flags drift",
+    "siteKind": "unfamiliar"
+  },
+  {
+    "id": "u07-wedding-photographer-duo-in",
+    "prompt": "Wedding photographer duo in the Scottish Highlands who only shoot elopements",
+    "siteKind": "unfamiliar"
+  },
+  {
+    "id": "u08-una-clinica-veterinaria-para",
+    "prompt": "Una clínica veterinaria para animales exóticos en Valencia, con urgencias 24 horas",
+    "siteKind": "unfamiliar"
+  },
+  {
+    "id": "u09-a-nonprofit-that-trains",
+    "prompt": "A nonprofit that trains rescue dogs to detect avalanche victims",
+    "siteKind": "unfamiliar"
+  },
+  {
+    "id": "u10-tattoo-studio-specialising-in",
+    "prompt": "Tattoo studio specialising in fine-line botanical work, booking by consultation only",
+    "siteKind": "unfamiliar"
+  },
+  {
+    "id": "u11-indie-video-game-about",
+    "prompt": "Indie video game about a lighthouse keeper who talks to whales; wishlist on Steam",
+    "siteKind": "unfamiliar"
+  },
+  {
+    "id": "u12-dental-clinic-for-anxious",
+    "prompt": "Dental clinic for anxious patients, offers sedation and evening appointments",
+    "siteKind": "unfamiliar"
+  },
+  {
+    "id": "u13-a-marketplace-where-neighbours",
+    "prompt": "A marketplace where neighbours rent out unused garage space for storage",
+    "siteKind": "unfamiliar"
+  },
+  {
+    "id": "u14-climbing-gym-with-a",
+    "prompt": "Climbing gym with a bouldering cave, kids' clubs and a café",
+    "siteKind": "unfamiliar"
+  },
+  {
+    "id": "u15-accounting-firm-for-freelance",
+    "prompt": "Accounting firm for freelance creatives in Berlin",
+    "siteKind": "unfamiliar"
+  },
+  {
+    "id": "u16-luxury-eco-lodge-in-the",
+    "prompt": "Luxury eco-lodge in the Atacama desert with stargazing tours",
+    "siteKind": "unfamiliar"
+  },
+  {
+    "id": "u17-podcast-about-the-history",
+    "prompt": "Podcast about the history of failed inventions, weekly episodes",
+    "siteKind": "unfamiliar"
+  },
+  {
+    "id": "u18-api-for-real-time-air",
+    "prompt": "API for real-time air quality data by street block, usage-based pricing",
+    "siteKind": "unfamiliar"
+  },
+  {
+    "id": "u19-handmade-ceramic-tableware-studio",
+    "prompt": "Handmade ceramic tableware studio, small batches, ships across the EU",
+    "siteKind": "unfamiliar"
+  },
+  {
+    "id": "u20-physiotherapy-practice-for-runners",
+    "prompt": "Physiotherapy practice for runners, gait analysis and return-to-run plans",
+    "siteKind": "unfamiliar"
+  },
+  {
+    "id": "u21-piano-tuner",
+    "prompt": "Piano tuner",
+    "siteKind": "unfamiliar"
+  },
+  {
+    "id": "u22-ein-handwerksbetrieb-fur-dachdeckerei",
+    "prompt": "Ein Handwerksbetrieb für Dachdeckerei und Solaranlagen im Allgäu",
+    "siteKind": "unfamiliar"
+  },
+  {
+    "id": "u23-an-ai-meeting-notes-app",
+    "prompt": "An AI meeting-notes app for construction site managers, works offline",
+    "siteKind": "unfamiliar"
+  },
+  {
+    "id": "u24-community-theatre-company-putting",
+    "prompt": "Community theatre company putting on Shakespeare in public parks every summer",
+    "siteKind": "unfamiliar"
+  },
+  {
+    "id": "u25-vintage-motorcycle-parts-dealer",
+    "prompt": "Vintage motorcycle parts dealer, mostly 1960s-70s British bikes",
+    "siteKind": "unfamiliar"
+  },
+  {
+    "id": "f-a-boutique-yoga-studio-ba0f",
+    "prompt": "A boutique yoga studio with class schedule and instructor bios",
+    "siteKind": "familiar"
+  },
+  {
+    "id": "f-a-neon-lit-ramen-6ad5",
+    "prompt": "A neon-lit ramen bar in Tokyo with menu, chef story and reservation CTA",
+    "siteKind": "familiar"
+  },
+  {
+    "id": "f-build-a-professional-website",
+    "prompt": "Build a professional website for a large construction company. Include sectors served, projects, capabilities, safety standards, equipment, company history, certifications, team, careers, and tender/contact information. Use bold project photography and a strong corporate visual system.",
+    "siteKind": "familiar"
+  },
+  {
+    "id": "f-build-a-trustworthy-and-b253",
+    "prompt": "Build a trustworthy and modern healthcare website for a specialist clinic. Include doctors, specialties, treatments, appointment booking, patient information, insurance details, FAQs, testimonials, location, and contact options. Make the experience calm, accessible, professional, and easy to navigate.",
+    "siteKind": "familiar"
+  },
+  {
+    "id": "f-create-a-polished-b2b-d5b3",
+    "prompt": "Create a polished B2B SaaS homepage with a sharp value proposition, interactive product preview, customer logos, key use cases, feature sections, measurable outcomes, testimonials, integrations, pricing teaser, FAQ, and strong final CTA. Use a clean Linear/Vercel-inspired visual style with subtle motion and strong hierarchy.",
+    "siteKind": "familiar"
+  },
+  {
+    "id": "f-generate-a-website-for-476d",
+    "prompt": "generate a website for a vegetarian restaurent named Kaveri which serves north indian, chinese, cuisines in the city ranchi, it is one of the best restaurents in ranchi",
+    "siteKind": "familiar"
+  },
+  {
+    "id": "f-kh72ywzd7p4egttvwgs6",
+    "prompt": "पोखराको तालको किनारमा रहेको बुटिक होटलको लागि कोठाका कथाहरू, प्याराग्लाइडिङ प्याकेजहरू, र मौसमी शुल्क चार्टहरू सहितको मिश्रित नेपाली-अंग्रेजी ल्यान्डिङ पृष्ठ।",
+    "siteKind": "familiar"
+  },
+  {
+    "id": "f-landing-page-94b8",
+    "prompt": "একটি এনবিএফসি স্বর্ণ ঋণ এবং স্বচ্ছ এপিআর, শাখা লোকেটার এবং ন্যূনতম নথিকরণ সহ ক্ষুদ্র ও মাঝারি শিল্পোদ্যোগ ঋণ প্রদানের landing page।",
+    "siteKind": "familiar"
+  }
+]

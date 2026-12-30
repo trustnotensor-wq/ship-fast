@@ -1,0 +1,42 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "convex/**/*.ts",
+    "packages/ship-fast-engine/src/**/*.ts",
+    "packages/ship-fast-engine/src/**/*.tsx",
+    "packages/ship-fast-lakebed/src/**/*.ts",
+    "packages/ship-fast-lakebed/src/**/*.tsx",
+    "packages/ship-fast-aeo/src/**/*.ts",
+    "packages/ship-fast-aeo/src/**/*.tsx",
+    "scripts/**/*.ts",
+    "server/**/*.ts",
+    "vite.config.ts"
+  ],
+  "exclude": [
+    ".macp/**",
+    ".output/**",
+    ".tanstack/**",
+    "agentation-reference/**",
+    "dist/**",
+    "node_modules/**",
+    "sessions/**",
+    "vendor/**",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/*.integration.test.ts",
+    "**/*.integration.test.tsx",
+    "**/*.behavioral.test.ts",
+    "**/*.behavioral.test.tsx",
+    "**/*.release-regressions.test.ts",
+    "**/*.release-regressions.test.tsx"
+  ],
+  "compilerOptions": {
+    "paths": {
+      "#/*": ["./src/*"],
+      "@/*": ["./src/*"]
+    },
+    "types": ["vite/client", "bun"]
+  }
+}

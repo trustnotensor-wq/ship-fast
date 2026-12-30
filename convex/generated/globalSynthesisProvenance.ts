@@ -1,0 +1,33 @@
+// Generated before Convex dev/deploy bundling; do not edit by hand.
+export const GLOBAL_SYNTHESIS_SOURCE_HASHES: Record<string, string> = {
+  'scripts/art-director-loop/global-synthesis.ts':
+    'f9efc996a9f95eb61ba952366927f1f56152e030fb4ea66d9fdbebb02758aaee',
+  'src/shared/quality/global-synthesis.ts':
+    '8a756ffaa79fa19eb834bd22f8eaf44c6965395780182744de586645a07742a4',
+  'scripts/art-director-loop/compare-synthesis-cadence.ts':
+    '9fbe02df155f0cd07b9d16442b42d68fc73ee6d1887d3fa3b7e4c16425a38698',
+  'src/features/generation/sitegen/shared-prompt.ts':
+    'ead6fb2bfcce6d316395d674b47cc27c824acba50e5eae25c5c2abe398a23c51',
+  'src/features/generation/server/generation-runner.ts':
+    '1f9b77c37e5303e1edc874eb2c4c38d62863650a364d84215d3d6d0780ece147',
+  'src/features/generation/sitegen/index.ts':
+    'fb8bd4595e48764d4190fbf6f7cc68156de45850c84df551eb273eddd652e75f',
+  'src/features/generation/sitegen/rubric.ts':
+    '4043007181e4108290f3138dfd3d97a3b6acc2255b4a564bcdb07d49beae5822',
+  'src/features/generation/sitegen/faults.ts':
+    '0fa2f51141d4a2d3372acd2db2673258765a6b47e7ed20d498da97ee7ad8ca82',
+  'src/features/generation/sitegen/contracts.ts':
+    'ea881ee5d41e8b8eac073b71d48f06ebb143055c42ebf001ad10d7b1da33fd3f',
+  'convex/engineFeedbackWorker.ts':
+    '142d192a39b06df1bb1081e551d05608c73efe4acf15209f0d13b9ae1f1c8d04',
+  'convex/engineFeedback.ts':
+    '9019a7047686e25b7e2c9e07d9aff13d95f6990c9ec730421e4760f13b60bb19',
+  'convex/schema/engineFeedback.ts':
+    '28acc463a2fbbf190a25d76389f1cdae3e082259c13edc21b7361d8a86869241',
+  'scripts/art-director-loop/promote-feedback.ts':
+    'c377aa9b6cc9b76236a420d470ef7f29dcc5047fa984d5a24aa84d94d19c008c',
+  'scripts/art-director-loop/feedback-proposal-overrides.ts':
+    '8660dd9d9068c224f1c4aafba7de7a67324816491dad7adfef83e59028703fa2',
+  'scripts/art-director-loop/write-global-synthesis-provenance.ts':
+    '1734bcdfb4951ce2f37ec575abc092fe40fc5c0e9aa8dca3a5a2913d0a558bbc',
+}

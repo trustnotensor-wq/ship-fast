@@ -1,0 +1,34 @@
+# The homepage offers a prompt box that becomes submittable once it has text.
+#
+# BASE_URL defaults to the local dev server. Vite binds IPv6 only and Chrome
+# resolves "localhost" to IPv4, so the literal [::1] matters here.
+# Override for other targets: maestro test -e BASE_URL=https://staging...
+#
+# The prompt arrives through `?prompt=`, the same path the gallery's Remix
+# button uses, rather than by typing. The homepage textarea runs a typewriter
+# animation that re-renders it every ~34ms, which invalidates the WebDriver
+# element handle mid-keystroke (StaleElementReferenceException). Typing is
+# still covered on stable inputs — see gallery-loads and the auth flows.
+appId: ship-fast
+url: ${BASE_URL}/?prompt=Build%20a%20modern%20landing%20page%20for%20a%20SaaS%20analytics%20dashboard
+env:
+  BASE_URL: http://localhost:3000
+tags:
+  - smoke
+  - anonymous
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: 'prompt-form'
+    timeout: 20000
+- assertVisible:
+    id: 'prompt-input'
+# Enabled only once the textarea has content, so this proves the prefill
+# landed as well as that the control exists.
+- extendedWaitUntil:
+    visible:
+      id: 'submit-btn'
+    timeout: 15000
+- assertVisible:
+    id: 'submit-btn'

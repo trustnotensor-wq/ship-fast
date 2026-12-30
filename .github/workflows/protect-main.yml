@@ -1,0 +1,33 @@
+name: Protect Main
+
+# Discipline-based main protection (private repo on free plan has no
+# rulesets/branch protection). This cannot block a push, but a direct push to
+# main gets a loud red ❌ on the commit, so violations are visible instantly.
+# PR squash/merge commits pass — their message contains "(#N)" or
+# "Merge pull request".
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  require-pr:
+    name: Change must land via pull request
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify head commit came from a PR
+        env:
+          HEAD_MSG: ${{ github.event.head_commit.message }}
+          PUSHER: ${{ github.event.pusher.name }}
+        run: |
+          set -euo pipefail
+          if [ "${PUSHER}" = "LivioGama" ]; then
+            echo "OK — owner emergency bypass (mirrors ALLOW_PROTECTED_PUSH=1 in the pre-push hook)."
+          elif grep -qE '\(#[0-9]+\)|Merge pull request' <<< "${HEAD_MSG}"; then
+            echo "OK — commit landed via pull request."
+          else
+            echo "::error::Direct push to main by ${PUSHER}. All changes to main must land via pull request."
+            exit 1
+          fi

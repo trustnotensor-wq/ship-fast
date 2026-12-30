@@ -1,0 +1,40 @@
+# Metricool flywheel review window
+
+Flywheel winner posts are scheduled after the per-environment Admin Flags value `videoFlywheel.publicationDelayHours`, labelled **Publication delay (hours)**. The default is 24 hours from scheduling readiness. The setting accepts positive whole hours and is separate from the three-hour candidate-selection window. Every post created for that winner uses the same instant, represented in the Metricool brand timezone.
+
+The publisher reads the current value from its own Convex environment before creating new scheduled posts. Missing or invalid legacy values fall back to 24 hours; a failed configuration read aborts scheduling rather than silently shortening the review window. Both the admin input and server write boundaries reject empty, non-finite, zero, negative, fractional, or otherwise invalid values. The computed publication date must be valid and in the future. Changes apply to new schedules only; existing Metricool posts are not rescheduled.
+
+After every per-network plan receives a successful Metricool MCP acknowledgment, Ship Fast posts a separate text confirmation to the existing Slack channel. It includes the scheduled time, timezone, confirmed networks, and Metricool planner link. It uses a provided Slack thread when available; otherwise it is a top-level message. The existing video upload caption and payload stay unchanged. The confirmation never includes the signed video URL.
+
+An MCP result marked `isError`, a missing planner link, or an unsafe planner link is not treated as a successful acknowledgment. If some network plans succeeded before a later failure, Ship Fast reports only the confirmed networks and planner links through its existing error path and does not announce that all posts were scheduled.
+
+After each create acknowledgment, Ship Fast reads back the narrow scheduled-post window for the same brand and timezone. It requires exactly one post matching the requested local datetime, timezone, caption, and network set. Metricool stores publication times to the whole minute, so the requested publication time is rounded down to the minute before the create, and the read-back compares datetimes to the minute. The read-back accepts the post list either as the response's top-level `data` array or nested under `data.data`. In addition, each stored media URL must use HTTPS on `static.metricool.com` and must differ from the signed source URL. Before the plan is confirmed, a redirect-disabled HEAD request to each stored URL must return 200, a positive content length, and a `video/*` content type. A missing or invalid receipt fails the job, skips the success notice, and leaves the MP4 in place.
+
+The review-window code does not write either master flywheel flag. It leaves the three-hour selection window, network selection rules, and TikTok autopost disablement unchanged. It does not create, publish, or test a live post as part of the change.
+
+Media durability is checked per scheduled post before cleanup for every configured delay; this does not claim permanent retention or prove that a future scheduled publication succeeds. Existing read-only Metricool records showed six posts whose media URLs used `static.metricool.com`; an existing hosted MP4 returned HEAD 200, `video/mp4`, positive content length, and no redirect. New scheduled-post readback and publication remain **Not proven**.
+
+Evidence: the mock-only Bun assertion self-check `bun packages/ship-fast-video/scripts/verify-flywheel-review-window.ts` passed, along with formatting and diff checks. It covers the 24-hour default, custom 72- and 48-hour reads, invalid-value fallback, invalid publication dates, and configuration-read failure. Independent source review verifies the current-value query runs before new Metricool creates. No new scheduled posts were created for verification. Live create/readback/cleanup, Slack notice delivery, and scheduled publication remain **Not proven**.
+
+Live evidence (2026-11-06, after #486/#487 reached prod). Prod flywheel winner jobs `vs7cs70bn6…` (created 09:48 UTC) and `vs71rbbbe3…` (13:42 UTC) both ended `posted`. For each, `getScheduledPosts` lists three posts for brand 6906940, created with `draft: false` and `autoPublish: true` and status `PENDING`: YouTube, Instagram, and a shared Facebook + LinkedIn post, with media on `static.metricool.com`. They are scheduled for 2026-11-07 09:50 and 13:56 UTC, 24 hours after creation, so create and read-back are **proven live**. Scheduled publication, Slack notice delivery and MP4 cleanup remain **Not proven**.
+
+## Verify mode (drafts only) and render preflight
+
+The flywheel publish logic lives in `packages/ship-fast-video/src/metricool-publish.ts` and takes an explicit `mode` argument; there is no environment switch. The render worker (`render-for-session.ts`) always calls it with `mode: 'publish'`, which keeps the payloads, review-delay read, read-back, hosted-media checks, partial-failure error, and Slack schedule notice described above.
+
+`mode: 'verify'` exists only for the live harness `packages/ship-fast-video/scripts/verify-metricool-publish-live.ts <sessionId>`, run inside the app container. The harness captures and renders the session with the same functions as the worker, writes no video job, and posts nothing to Slack. In verify mode every planned post:
+
+- is created with `draft: true` and `autoPublish: false`, with YouTube privacy `private`, Instagram `autoPublish: false`, and TikTok `SELF_ONLY` as additional guards;
+- is dated `VERIFY_DRAFT_OFFSET_DAYS` (30) days after the run instead of the configured review delay; the delay setting is not read;
+- passes through the same create acknowledgment, narrow-window `getScheduledPosts` read-back, and hosted-media HEAD checks as publish mode;
+- must additionally be reported by the read-back with `draft: true`. A matched post reported as not a draft fails the run and stops further creates. A read-back without a draft flag fails with a distinct "did not report a draft flag" reason. A read-back that lists no matching post fails with the distinct reason "draft not returned by getScheduledPosts".
+
+Verify mode never falls back to publishing. It returns, and the harness prints, each post's networks, acknowledgment, read-back match, draft confirmation, hosted-media result, and planner URL, and exits non-zero on any failed check. The hosted Metricool MCP has no delete tool, so the drafts remain in the planner for a person to delete by hand from the printed planner URLs.
+
+Before capture or render of a flywheel winner, the worker calls `assertMetricoolReady()` (obtains a token and reads the brand). On failure the job is marked failed with that message and the existing Slack render-failure notice is posted, so an expired Metricool login no longer consumes a render.
+
+The scroll capture now fails with `preview-raw returned HTTP <status> for <url>` when the main document response is not 2xx, instead of reporting "Page has no visible content".
+
+Evidence: colocated Vitest files `src/metricool-publish.test.ts` (verify payload, unchanged publish payload, not-a-draft failure, missing draft flag, "draft not returned" failure) and `src/capture-navigation.test.ts` (status recording and error text) pass with mocked Metricool calls. Whether `getScheduledPosts` lists drafts, whether it reports a `draft` field, a live verify run, the preflight against a live login, and the capture status check against a live preview-raw 404 remain **Not proven**.
+
+Live evidence (2026-11-06). A verify run on staging with the minute-precision read-back fix passed for YouTube, Instagram, Facebook and LinkedIn. `getScheduledPosts` listed every draft and reported it with `draft: true`, and every hosted-media HEAD check passed. This proves that `getScheduledPosts` lists drafts and reports the `draft` field. The two drafts it created stay in the planner for manual deletion. `assertMetricoolReady()` passed against the live prod login before both prod winners above. The capture status check against a live preview-raw 404 remains **Not proven**.

@@ -1,0 +1,28 @@
+# A seeded test user reaches the app already signed in.
+#
+# Uses a Clerk sign-in ticket rather than driving the modal. This instance's
+# only sign-in first factor is `email_code`, so there is no password path and a
+# flow cannot complete an OTP round-trip. Clerk's hosted page consumes the
+# ticket, creates a real session, and redirects back — the app sees an ordinary
+# Clerk session, nothing is faked.
+#
+# TICKET comes from `bun scripts/journey-seed.ts`; APP_URL must be IPv4
+# (Clerk rejects an IPv6 literal as a redirect target).
+#
+#   eval "$(bun scripts/journey-seed.ts --print-env)"
+#   maestro test -e TICKET="$JOURNEY_TICKET" -e APP_URL="$JOURNEY_APP_URL" …
+appId: ship-fast
+url: https://enabled-warthog-25.accounts.dev/sign-in?__clerk_ticket=${TICKET}&redirect_url=${APP_URL}
+tags:
+  - auth
+  - authenticated
+---
+- launchApp
+# Only rendered for a signed-in user; the signed-out branch shows
+# auth-sign-up-button instead.
+- extendedWaitUntil:
+    visible:
+      id: 'auth-user-button'
+    timeout: 90000
+- assertNotVisible:
+    id: 'auth-sign-up-button'

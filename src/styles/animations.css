@@ -1,0 +1,303 @@
+/* Shared animations - consolidated from scattered keyframes */
+
+/* Fade in */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Fade in from bottom */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Fade in from top */
+@keyframes fadeInDown {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Scale in */
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Pulse glow */
+@keyframes pulseGlow {
+  0%,
+  100% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}
+
+/* Smooth gradient shift */
+@keyframes gradientShift {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+/* ─── Intro reveal choreography ───────────────────────────────────────────
+   One continuous sequence: the rising preview frame locks (conic border
+   sweep + bloom pulse), expands into the dashboard cockpit rectangle while
+   its skeleton dissolves and a light sheen sweeps across, then its chrome
+   fades out to hand off to the real app shell underneath. */
+
+/* Animatable angle for the conic border sweep. */
+@property --intro-sweep-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/* Conic highlight ring travelling once around the frame border. */
+@keyframes introLockSweep {
+  from {
+    --intro-sweep-angle: -120deg;
+  }
+  to {
+    --intro-sweep-angle: 300deg;
+  }
+}
+
+/* Sweep ring opacity envelope: snap in, hold, ease out. */
+@keyframes introLockSweepFade {
+  0% {
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  62% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Radial bloom that breathes outward behind the frame at the lock moment. */
+@keyframes introLockBloom {
+  0% {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+  34% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.42);
+  }
+}
+
+/* Settle "heartbeat" on the shell at the lock moment: a single soft pulse. */
+@keyframes introLockSettle {
+  0% {
+    transform: scale(1);
+  }
+  38% {
+    transform: scale(1.014);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Diagonal light sheen sweeping across the frame surface during expand. */
+@keyframes introSheenSweep {
+  from {
+    transform: translateX(-140%) skewX(-18deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  82% {
+    opacity: 1;
+  }
+  to {
+    transform: translateX(240%) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+/* Mock skeleton dissolving upward into the incoming real preview. */
+@keyframes introSkeletonDissolve {
+  to {
+    opacity: 0;
+    filter: blur(10px);
+    transform: translateY(-16px) scale(0.982);
+  }
+}
+
+/* The risen frame slowly grows to fill the shell silhouette, then dissolves
+   to reveal the real dashboard (which fades to opacity 1 beneath it at the
+   same moment). Start transform matches the frame's resting slide position
+   (centered, translateY 0, scale 1). */
+@keyframes introGrowToShell {
+  0% {
+    transform: translateX(-50%) translateY(0) scale(1);
+    opacity: 1;
+  }
+  70% {
+    transform: translateX(-50%) translateY(0)
+      scale(var(--intro-grow-scale, 2.6));
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(-50%) translateY(0)
+      scale(var(--intro-grow-scale, 2.6));
+    opacity: 0;
+  }
+}
+
+/* Media chips fade in around the rising frame while generation runs, then
+   dock into the frame center when the grow/reveal begins (the loader adds
+   `is-exiting` to the overlay root). Entrance lives on an inner wrapper so
+   its fill-mode transform/opacity never override the dock transition. */
+@keyframes introMediaZoom {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+    filter: blur(8px);
+  }
+  60% {
+    opacity: 0.55;
+    transform: scale(1.12);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+    filter: blur(0);
+  }
+}
+
+/* Reduced motion overrides */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* GenerateLoader (`/generate/<id>`'s Suspense fallback): the mock frame's
+   rise, as a CSS animation so the server-rendered loader moves before any
+   script runs. Keyframes sample the old rAF curve — linear 3 s clock,
+   y = 58vh·(1−t)·(1−0.55·e), scale = 0.9 + 0.1·e, e = easeInOutCubic(t). The
+   frame (IntroPreviewFrame) reads both registered, inherited properties. */
+@property --intro-frame-y {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 58vh;
+}
+
+@property --intro-frame-scale {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0.9;
+}
+
+.generate-loader {
+  animation: generateLoaderRise 3000ms linear both;
+}
+
+@keyframes generateLoaderRise {
+  0% {
+    --intro-frame-y: 58vh;
+    --intro-frame-scale: 0.9;
+  }
+  10% {
+    --intro-frame-y: 52.09vh;
+    --intro-frame-scale: 0.9004;
+  }
+  20% {
+    --intro-frame-y: 45.58vh;
+    --intro-frame-scale: 0.9032;
+  }
+  30% {
+    --intro-frame-y: 38.19vh;
+    --intro-frame-scale: 0.9108;
+  }
+  40% {
+    --intro-frame-y: 29.9vh;
+    --intro-frame-scale: 0.9256;
+  }
+  50% {
+    --intro-frame-y: 21.02vh;
+    --intro-frame-scale: 0.95;
+  }
+  60% {
+    --intro-frame-y: 13.71vh;
+    --intro-frame-scale: 0.9744;
+  }
+  70% {
+    --intro-frame-y: 8.86vh;
+    --intro-frame-scale: 0.9892;
+  }
+  80% {
+    --intro-frame-y: 5.42vh;
+    --intro-frame-scale: 0.9968;
+  }
+  90% {
+    --intro-frame-y: 2.62vh;
+    --intro-frame-scale: 0.9996;
+  }
+  100% {
+    --intro-frame-y: 0vh;
+    --intro-frame-scale: 1;
+  }
+}
+
+/* The same loader continued after a held document reached its limit
+   (GenerateLoader `resumed`): it starts where the rise ended. */
+.generate-loader.is-resumed {
+  animation: none;
+  --intro-frame-y: 0vh;
+  --intro-frame-scale: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .generate-loader {
+    animation: none;
+    --intro-frame-y: 0vh;
+    --intro-frame-scale: 1;
+  }
+}

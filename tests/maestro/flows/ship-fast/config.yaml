@@ -1,0 +1,7 @@
+# Maestro workspace config for the Ship Fast journey suite.
+#
+# Without an inclusion pattern Maestro only picks up flows sitting directly in
+# the directory it is pointed at, and silently reports "no Flows" for the
+# tiered subdirectories.
+flows:
+  - '*/*.yaml'

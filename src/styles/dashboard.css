@@ -1,0 +1,278 @@
+/* Dashboard chrome owns its spacing because the app reset can outrank Tailwind utilities. */
+.dashboard-shell {
+  padding: 1rem;
+}
+
+/* A finished site's cockpit entering on its own (no loader was on screen:
+   an in-app navigation whose page was ready at once): a short rise. No
+   fade: the content is ready and must be visible from the first frame (the
+   navigation's own view transition already cross-fades the pages). */
+.cockpit-direct-entry {
+  will-change: transform;
+  animation: cockpitDirectEntry 900ms cubic-bezier(0.22, 0.82, 0.28, 1) both;
+}
+
+/* The cockpit replacing `/generate/<id>`'s loader (GenerateLoader): it opens
+   out of the loader's mock frame — its clip starts at the frame's resting
+   rect (IntroPreviewFrame's slide geometry: centred,
+   min(980px, 100vw - 64px) wide, clamp(310px, 45vh, 520px) tall, its bottom
+   clamp(80px, 12vh, 160px) below the viewport) and grows to the full shell,
+   on the old grow curve. Pure CSS, so a server-streamed swap animates before
+   hydration; the content is in the DOM and visible inside the opening frame
+   from the first frame. */
+.cockpit-from-loader {
+  will-change: clip-path;
+  animation: cockpitFromLoader 900ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+/* Held at its first frame while the loader above waits for the site's
+   frame to paint (Dashboard `holdsLoaderForFrame`). */
+.cockpit-from-loader.is-held {
+  animation-play-state: paused;
+}
+
+.cockpit-direct-entry-settled {
+  transform: none;
+  clip-path: none;
+  will-change: auto;
+}
+
+/* The loader's backdrop, fading out behind the opening cockpit. */
+.generate-loader-afterglow {
+  animation: generateLoaderAfterglow 700ms ease-out both;
+}
+
+@keyframes generateLoaderAfterglow {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.cockpit-exit {
+  pointer-events: none;
+  will-change: opacity, transform;
+  animation: cockpitExit 260ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+@keyframes cockpitDirectEntry {
+  0% {
+    transform: translateY(12vh);
+  }
+  76% {
+    transform: translateY(0.45vh);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes cockpitFromLoader {
+  0% {
+    clip-path: inset(
+      max(
+          0px,
+          calc(
+            100vh + clamp(80px, 12vh, 160px) - clamp(310px, 45vh, 520px) - 16px
+          )
+        )
+        max(
+          0px,
+          calc((min(1680px, 100vw - 32px) - min(980px, 100vw - 64px)) / 2)
+        )
+        0 round 26px
+    );
+  }
+  100% {
+    clip-path: inset(0 round 24px 24px 24px 0);
+  }
+}
+
+@keyframes cockpitExit {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(16vh);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cockpit-direct-entry {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .cockpit-from-loader {
+    animation: none;
+    clip-path: none;
+  }
+
+  .generate-loader-afterglow {
+    animation: none;
+    opacity: 0;
+  }
+
+  .cockpit-exit {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+.dashboard-topbar {
+  gap: 0.75rem;
+  padding-inline: 0;
+}
+
+.dashboard-url-pill {
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.dashboard-preview-tools {
+  gap: 0.5rem;
+}
+
+.dashboard-publish-button {
+  gap: 0.5rem;
+  padding-inline: 0.75rem;
+}
+
+.dashboard-topbar-circle-button {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.dashboard-toolbar-group {
+  gap: 0.25rem;
+  padding: 0.25rem;
+}
+
+.dashboard-toolbar-icon-button {
+  width: 2rem;
+  height: 2rem;
+}
+
+.dashboard-site-rail-tools,
+.dashboard-site-rail-editor {
+  padding: 1rem;
+}
+
+.dashboard-site-rail-tools {
+  gap: 1.25rem;
+}
+
+.dashboard-site-rail-section {
+  gap: 0.5rem;
+}
+
+.dashboard-site-rail-heading {
+  padding-inline: 0.5rem;
+}
+
+.dashboard-rail-row {
+  min-height: 42px;
+  gap: 0.625rem;
+  padding: 11px 0.75rem;
+}
+
+.dashboard-rail-icon {
+  width: 22px;
+  height: 22px;
+}
+
+.dashboard-cms-mark {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.dashboard-rail-badge {
+  padding: 3px 0.375rem;
+}
+
+.dashboard-rail-premium-badge {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.dashboard-site-rail-status {
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+}
+
+/* On phones the preview remains the primary workspace. The site rail becomes
+   a bottom drawer instead of consuming the preview's horizontal space. */
+@media (max-width: 767px) {
+  .dashboard-shell {
+    min-height: 100dvh;
+    padding: 0;
+  }
+
+  #right-panel {
+    min-height: 100dvh;
+  }
+
+  #dashboard-cockpit {
+    height: 100dvh;
+    border-radius: 0;
+  }
+
+  #preview-workspace {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  #preview-site-rail {
+    width: 100% !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    border-left: 0;
+    box-shadow: 0 -16px 42px rgba(0, 0, 0, 0.28);
+  }
+
+  /* The collapsed bar is permanent chrome, so it docks as the workspace's own
+     bottom row. Overlaying it hid the last 3.5rem of every generated site. */
+  #preview-site-rail.sf-mobile-rail-collapsed {
+    position: relative;
+    height: max(3.5rem, calc(3.5rem + env(safe-area-inset-bottom)));
+    flex-direction: row;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* The expanded rail is a drawer the visitor opened on purpose, so it floats
+     over the preview instead of reflowing the site on every toggle. */
+  #preview-site-rail.sf-mobile-rail-expanded {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: min(52dvh, 23rem);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .sf-mobile-rail-controls {
+    flex: 0 0 auto;
+    flex-direction: row;
+    padding: 0 0.5rem;
+  }
+
+  .sf-mobile-rail-controls button,
+  #preview-site-rail button {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+
+  .sf-mobile-rail-expand {
+    min-width: 2.75rem;
+    height: 100%;
+  }
+
+  .sf-mobile-rail-separator {
+    width: 1px;
+    height: 2rem;
+  }
+}

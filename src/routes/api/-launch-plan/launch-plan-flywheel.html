@@ -1,0 +1,833 @@
+<details class="section-toggle">
+  <summary>
+    Auto-Promote Video Flywheel
+    <span class="toggle-meta">implemented · dry-run default</span>
+  </summary>
+  <div class="wrap">
+    <header class="hero">
+      <p class="kicker">
+        ship-fast.ai · auto-promote video flywheel · 2026-09-01
+      </p>
+      <h1>Auto-Promote Video Flywheel — <span class="grad">outline</span></h1>
+      <p class="lede">
+        Videos generated <strong>automatically</strong> from
+        <strong>people</strong> (visitors dwelling on published sites) and
+        <strong>publications</strong> (the published generated sites). No human
+        picks a clip, no human edits, no human posts — the product watches which
+        generations real visitors actually engage with, renders a Remotion video
+        of the best one each day, and posts it to LinkedIn and Slack. The
+        flywheel: every post drives traffic → more generations → more dwell data
+        → better picks → more posts.
+      </p>
+      <div class="meta-row">
+        <span class="src"
+          >Source: <b>docs/plans/auto-promote-video-flywheel.md</b></span
+        >
+        <span class="src">Status: <b>implemented · dry-run default</b></span>
+        <span class="src">Phases: <b>4 (all ✅)</b></span>
+        <span class="src">Future work: <b>4 items</b></span>
+      </div>
+      <div class="legend">
+        <span><span class="pill done">✅ Done</span> shipped + verified</span>
+        <span><span class="pill todo">TODO</span> future work</span>
+        <span><span class="pill host">self-host</span> runs on VPS</span>
+      </div>
+    </header>
+
+    <nav class="jumpbar" aria-label="Section jumps">
+      <span class="jl">jump →</span>
+      <a href="#flywheel">The flywheel</a>
+      <a href="#people">People signal</a>
+      <a href="#publications">Publications</a>
+      <a href="#video">Video render</a>
+      <a href="#post">Auto-post</a>
+      <a href="#fw-phases">4 phases</a>
+      <a href="#arch">Architecture</a>
+      <a href="#activate">Activate</a>
+      <a href="#future">Future work</a>
+    </nav>
+
+    <!-- ============================================================ THE FLYWHEEL -->
+    <section id="flywheel">
+      <p class="part-label">The loop</p>
+      <h2>The flywheel, end to end</h2>
+      <p class="sub">
+        One sentence:
+        <strong
+          >real visitors dwell on published generations → the best one is picked
+          → Playwright captures the real generation flow → Remotion composes a
+          video → it's posted to LinkedIn + Slack → traffic comes back → the
+          loop tightens.</strong
+        >
+        No curation, no editing, no human in the loop. The product is the
+        marketer.
+      </p>
+
+      <div class="flywheel">
+        <pre><span class="x">┌─────────────────────────────────────────────────────────────┐</span>
+<span class="x">│</span>  <span class="a">Free generations (no auth) all day</span>                        <span class="x">│</span>
+<span class="x">│</span>       │                                                   <span class="x">│</span>
+<span class="x">│</span>       ▼                                                   <span class="x">│</span>
+<span class="x">│</span>  <span class="a">(prompt, result) pairs stored on server</span>                  <span class="x">│</span>
+<span class="x">│</span>       │                                                   <span class="x">│</span>
+<span class="x">│</span>       ▼                                                   <span class="x">│</span>
+<span class="x">│</span>  <span class="m">Dwell-time telemetry on each published output</span>             <span class="x">│</span>
+<span class="x">│</span>       │  <span class="x">(people — anonymous visitors, &gt;2s min dwell)</span>       <span class="x">│</span>
+<span class="x">│</span>       ▼                                                   <span class="x">│</span>
+<span class="x">│</span>  <span class="m">Above threshold (3+ samples, 30s+ median) → "validated"</span>   <span class="x">│</span>
+<span class="x">│</span>       │                                                   <span class="x">│</span>
+<span class="x">│</span>       ▼                                                   <span class="x">│</span>
+<span class="x">│</span>  <span class="g">Convex cron (daily 17:00 UTC) picks best validated,</span>       <span class="x">│</span>
+<span class="x">│</span>  <span class="g">unposted session</span>                                          <span class="x">│</span>
+<span class="x">│</span>       │                                                   <span class="x">│</span>
+<span class="x">│</span>       ▼                                                   <span class="x">│</span>
+<span class="x">│</span>  <span class="g">Creates a video job (queued) in Convex</span>                    <span class="x">│</span>
+<span class="x">│</span>       │                                                   <span class="x">│</span>
+<span class="x">│</span>       ▼                                                   <span class="x">│</span>
+<span class="x">│</span>  <span class="a">VPS render worker polls for queued jobs</span>                    <span class="x">│</span>
+<span class="x">│</span>  <span class="a">→ Playwright captures real generation flow</span>               <span class="x">│</span>
+<span class="x">│</span>  <span class="a">→ Remotion composes 1080×1920 (vertical)</span>                  <span class="x">│</span>
+<span class="x">│</span>  <span class="a">   or 1920×1080 (landscape), ~34s</span>                          <span class="x">│</span>
+<span class="x">│</span>       │                                                   <span class="x">│</span>
+<span class="x">│</span>       ▼                                                   <span class="x">│</span>
+<span class="x">│</span>  <span class="a">Posts MP4 to LinkedIn + Slack thread</span> <span class="x">(or dry-run)</span>      <span class="x">│</span>
+<span class="x">│</span>       │                                                   <span class="x">│</span>
+<span class="x">│</span>       ▼                                                   <span class="x">│</span>
+<span class="x">│</span>  <span class="m">Drives traffic → more generations → more data</span>              <span class="x">│</span>
+<span class="x">│</span>  <span class="m">→ better picks → more posts</span>                                <span class="x">│</span>
+<span class="x">└─────────────────────────────────────────────────────────────┘</span></pre>
+      </div>
+    </section>
+
+    <hr class="divider" />
+
+    <!-- ============================================================ THE THREE INPUTS -->
+    <section id="inputs">
+      <p class="part-label">The three inputs</p>
+      <h2>People, publications, video — the three legs</h2>
+      <p class="sub">
+        The flywheel rests on three signals. Each is a separate subsystem. None
+        requires a human decision.
+      </p>
+
+      <!-- PEOPLE -->
+      <div class="block" id="people">
+        <div class="block-head">
+          <h3>1 · People — dwell-time telemetry</h3>
+          <span class="count">who is watching</span>
+        </div>
+        <div class="block-body">
+          <ul>
+            <li>
+              <b>What it measures:</b> how long real, anonymous visitors dwell
+              on each published generation.
+            </li>
+            <li>
+              <b>How it fires:</b> client beacon on
+              <span class="mono">visibilitychange</span> /
+              <span class="mono">pagehide</span> /
+              <span class="mono">beforeunload</span>, via
+              <span class="mono">navigator.sendBeacon</span> (survives page
+              unload).
+            </li>
+            <li>
+              <b>Anonymous:</b> visitor hash via sessionStorage — no PII, no
+              auth required.
+            </li>
+            <li><b>Noise filter:</b> 2s minimum dwell to count.</li>
+            <li>
+              <b>Owner exclusion:</b> <span class="mono">isOwner</span> flag —
+              the maker's own views don't validate a session.
+            </li>
+            <li>
+              <b>Validation threshold:</b>
+              <span class="pill done">3+ non-owner samples</span> +
+              <span class="pill done">30s+ median dwell</span> → session marked
+              <span class="mono">validated = true</span>.
+            </li>
+            <li>
+              <b>Aggregates stored:</b> <span class="mono">sampleCount</span>,
+              <span class="mono">medianDwellMs</span>,
+              <span class="mono">p75DwellMs</span> per session.
+            </li>
+            <li>
+              <b>Why dwell, not clicks:</b> dwell is the only honest "this
+              generation held attention" signal a stranger can send without
+              signing up. Clicks and scroll are gameable; dwell on a published
+              page is consent.
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- PUBLICATIONS -->
+      <div class="block" id="publications">
+        <div class="block-head">
+          <h3>2 · Publications — the published generations</h3>
+          <span class="count">what gets watched</span>
+        </div>
+        <div class="block-body">
+          <ul>
+            <li>
+              <b>What they are:</b> every (prompt, result) pair the engine
+              produces and ships to a public URL — the corpus the flywheel
+              selects from.
+            </li>
+            <li>
+              <b>Selection query:</b>
+              <span class="mono">getBestUnpostedSession</span> — picks the best
+              validated session that does <i>not</i> yet have a video job.
+            </li>
+            <li>
+              <b>"Best" =</b> validated <i>and</i> highest median dwell
+              <i>and</i> most samples — the generation real people engaged with
+              most, not the one the maker likes most.
+            </li>
+            <li>
+              <b>One-and-done:</b> once a session has a video job, it's never
+              picked again — the flywheel always surfaces fresh publications.
+            </li>
+            <li>
+              <b>URL resolution:</b> <span class="mono">deploymentUrl</span> →
+              <span class="mono">deploymentSlug.ship-fast.ai</span> → fallback
+              <span class="mono">ship-fast.ai</span>.
+            </li>
+            <li>
+              <b>Brand carry-through:</b>
+              <span class="mono">brandName</span> from the session flows into
+              both the video and the caption.
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- VIDEO -->
+      <div class="block" id="video">
+        <div class="block-head">
+          <h3>3 · Video — automatic Remotion render</h3>
+          <span class="count">what gets posted</span>
+        </div>
+        <div class="block-body">
+          <ul>
+            <li>
+              <b>Compositions:</b> two formats —
+              <span class="mono">GenerationShowcaseVertical.tsx</span>
+              (1080×1920, TikTok/Reels/Shorts) and
+              <span class="mono">GenerationShowcase.tsx</span>
+              (1920×1080, LinkedIn/desktop). Duration is dynamic — measured via
+              ffprobe from the real capture videos, typically ~34s.
+            </li>
+            <li>
+              <b>5 phases (vertical composition):</b>
+            </li>
+            <li>
+              &nbsp;&nbsp;<span class="pill note">0–6s</span> Gallery scroll —
+              real homepage gallery scrolling (captured video).
+            </li>
+            <li>
+              &nbsp;&nbsp;<span class="pill note">6–23s</span> Generation flow —
+              real Playwright recording of prompt typing, Generate click, and
+              the actual loader/skeleton. A CTA overlay ("Link in bio, try it
+              yourself" + ship-fast.ai) fades in during the loader phase, using
+              the generation wait time as real estate.
+            </li>
+            <li>
+              &nbsp;&nbsp;<span class="pill note">~0.4s</span> Flash transition.
+            </li>
+            <li>
+              &nbsp;&nbsp;<span class="pill note">~8s</span> Preview scroll —
+              the real generated site captured from
+              <span class="mono">/api/sessions/:sessionId/preview-raw</span>,
+              scrolled top-to-bottom via Playwright screenshot stitching.
+            </li>
+            <li>
+              &nbsp;&nbsp;<span class="pill note">~3s</span> CTA — logo +
+              ship-fast.ai URL.
+            </li>
+            <li>
+              <b>Capture:</b>
+              <span class="mono">scripts/capture-preview.ts</span> uses
+              Playwright to record the real generation flow (<span class="mono"
+                >recordVideo</span
+              >) and screenshot-stitch the generated site scroll. No mock
+              browser, no mock sections — the actual generated HTML is in the
+              video.
+            </li>
+            <li>
+              <b>Multilingual:</b> 22 Indian scheduled languages have
+              pre-generated reaction voice MP3s. Indian languages use native
+              voice + English subtitles. English uses English voice, no
+              subtitles. Other languages fall back to English voice.
+            </li>
+            <li>
+              <b>Render:</b>
+              <span class="mono">renderGenerationVideo(props)</span> bundles
+              Remotion → renders MP4. Bundle is cached for subsequent renders.
+            </li>
+            <li>
+              <b>CLI entry:</b>
+              <span class="mono"
+                >bun run src/render-pipeline.ts [JSON_PROPS]
+                [vertical|landscape]</span
+              >.
+            </li>
+            <li>
+              <b>Why Remotion:</b> programmatic — every render is a function of
+              the session data, not a human edit. This is the asset the launch
+              arsenal flagged as "nobody else ships this."
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <hr class="divider" />
+
+    <!-- ============================================================ PHASES -->
+    <section id="fw-phases">
+      <p class="part-label">Build</p>
+      <h2>Four phases, all shipped</h2>
+      <p class="sub">
+        Each phase is independently verifiable. The plan doc marks all four ✅;
+        each was run with real inputs before the next started.
+      </p>
+
+      <div class="phasegrid">
+        <!-- Phase 0 -->
+        <div class="phase" id="phase-0">
+          <div class="phase-head">
+            <span class="phase-num">0</span>
+            <h3 class="phase-title">Remotion video composition</h3>
+            <span class="phase-status done">✅ verified</span>
+          </div>
+          <div class="phase-body">
+            <p>
+              Two compositions: vertical (1080×1920, TikTok/Reels/Shorts) and
+              landscape (1920×1080, LinkedIn/desktop). Duration is dynamic —
+              measured from real capture videos via ffprobe, typically ~34s.
+              Five phases: gallery scroll → real generation flow (Playwright
+              capture) → flash → preview scroll (real generated site) → CTA.
+            </p>
+            <div class="files">
+              <span class="flabel">Files</span>
+              <ul>
+                <li>
+                  <code
+                    >packages/ship-fast-video/src/GenerationShowcaseVertical.tsx</code
+                  >
+                  — vertical composition (5 phases, CTA overlay during loader)
+                </li>
+                <li>
+                  <code
+                    >packages/ship-fast-video/src/GenerationShowcase.tsx</code
+                  >
+                  — landscape composition
+                </li>
+                <li>
+                  <code>packages/ship-fast-video/src/Root.tsx</code> — Remotion
+                  composition registration
+                </li>
+                <li>
+                  <code>packages/ship-fast-video/src/index.ts</code> — Remotion
+                  entry point
+                </li>
+                <li>
+                  <code>packages/ship-fast-video/src/reaction-voices.ts</code>
+                  — multilingual voice lookup (22 Indian languages + English)
+                </li>
+              </ul>
+            </div>
+            <p>
+              <b>Verified:</b> rendered vertical MP4 (1080×1920, ~34s, 17.5MB)
+              and landscape MP4 from real generation sessions.
+            </p>
+          </div>
+        </div>
+
+        <!-- Phase 1 -->
+        <div class="phase" id="phase-1">
+          <div class="phase-head">
+            <span class="phase-num">1</span>
+            <h3 class="phase-title">Dwell-time telemetry</h3>
+            <span class="phase-status done">✅ verified</span>
+          </div>
+          <div class="phase-body">
+            <p>
+              The "people" signal. Anonymous client beacon fires on page hide,
+              sends dwell events to Convex, aggregates per session, flips
+              <span class="mono">validated</span> when 3+ strangers dwelt 30s+
+              median.
+            </p>
+            <div class="files">
+              <span class="flabel">Files</span>
+              <ul>
+                <li>
+                  <code>convex/schema/telemetry.ts</code> — 3 tables:
+                  <code>dwellEvents</code>, <code>dwellAggregates</code>,
+                  <code>videoJobs</code>
+                </li>
+                <li>
+                  <code>convex/schema.ts</code> —
+                  <code>telemetryTables</code> import
+                </li>
+                <li>
+                  <code>convex/telemetry.ts</code> — <code>recordDwell</code>,
+                  <code>getValidatedSessions</code>,
+                  <code>getBestUnpostedSession</code>,
+                  <code>createVideoJob</code>, <code>updateVideoJob</code>,
+                  <code>getPendingVideoJobs</code>
+                </li>
+                <li>
+                  <code>src/routes/api/telemetry.dwell.ts</code> — TanStack
+                  Start API route
+                </li>
+                <li>
+                  <code>src/features/telemetry/server/dwell-handler.ts</code> —
+                  request handler
+                </li>
+                <li>
+                  <code>src/features/telemetry/client/dwell-beacon.ts</code> —
+                  client beacon (<code>sendBeacon</code>, sessionStorage hash,
+                  2s min)
+                </li>
+                <li>
+                  <code
+                    >src/features/dashboard/components/SessionPreviewPage.tsx</code
+                  >
+                  — <code>initDwellBeacon</code> useEffect
+                </li>
+              </ul>
+            </div>
+            <p>
+              <b>Thresholds:</b> 3+ non-owner samples, 30s+ median dwell →
+              validated.
+            </p>
+          </div>
+        </div>
+
+        <!-- Phase 2 -->
+        <div class="phase" id="phase-2">
+          <div class="phase-head">
+            <span class="phase-num">2</span>
+            <h3 class="phase-title">Video render pipeline</h3>
+            <span class="phase-status done">✅ verified</span>
+          </div>
+          <div class="phase-body">
+            <p>
+              The bridge from Convex job to MP4 on disk. VPS worker polls every
+              30s, captures the real generation flow via Playwright, renders via
+              Remotion, updates job status. Convex can't run headless Chrome or
+              long renders, so this runs on the VPS.
+            </p>
+            <div class="files">
+              <span class="flabel">Files</span>
+              <ul>
+                <li>
+                  <code>packages/ship-fast-video/src/render-pipeline.ts</code> —
+                  <code>renderGenerationVideo(props)</code>, bundle caching, CLI
+                  entry, ffprobe duration measurement
+                </li>
+                <li>
+                  <code>packages/ship-fast-video/src/render-worker.ts</code> —
+                  VPS worker: polls Convex (30s), captures, renders, posts or
+                  dry-runs, updates status
+                </li>
+                <li>
+                  <code
+                    >packages/ship-fast-video/scripts/capture-preview.ts</code
+                  >
+                  — Playwright capture: records real generation flow (<span
+                    class="mono"
+                    >recordVideo</span
+                  >) + screenshot-stitches generated site scroll from
+                  <span class="mono">preview-raw</span>
+                </li>
+                <li>
+                  <code>packages/ship-fast-video/scripts/capture-video.ts</code>
+                  — Playwright video capture helpers
+                </li>
+              </ul>
+            </div>
+            <p>
+              <b>Verified:</b> render pipeline produces vertical MP4 (1080×1920,
+              ~34s, 17.5MB) from real generation sessions in ~100s.
+            </p>
+          </div>
+        </div>
+
+        <!-- Phase 3 -->
+        <div class="phase" id="phase-3">
+          <div class="phase-head">
+            <span class="phase-num">3</span>
+            <h3 class="phase-title">LinkedIn + Slack auto-post</h3>
+            <span class="phase-status done">✅ verified · dry-run default</span>
+          </div>
+          <div class="phase-body">
+            <p>The "publication" outlet. Two posting targets:</p>
+            <p>
+              <b>LinkedIn:</b> Full video upload flow (initialize → PUT chunks →
+              finalize with ETags → poll until AVAILABLE → create post). Daily
+              cron at 17:00 UTC picks the candidate and queues the job.
+            </p>
+            <p>
+              <b>Slack:</b> The showcase video is posted as a threaded reply to
+              the session's "Generation Completed" notification. The worker
+              searches channel history for the notification message containing
+              the session ID, then posts the video with
+              <span class="mono">thread_ts</span>. No standalone promotional
+              messages — one thread per session, video as a reply.
+            </p>
+            <div class="files">
+              <span class="flabel">Files</span>
+              <ul>
+                <li>
+                  <code>packages/ship-fast-video/src/linkedin-client.ts</code> —
+                  <code>postVideoToLinkedIn</code> (5-step upload),
+                  <code>generateCaption</code>
+                </li>
+                <li>
+                  <code
+                    >packages/ship-fast-video/src/slack-video-sender.ts</code
+                  >
+                  — <code>postVideoToSlack</code> (file upload + threaded
+                  reply), <code>findSlackMessageTsBySessionId</code> (channel
+                  history search)
+                </li>
+                <li>
+                  <code>convex/autoPromote.ts</code> — Convex action
+                  orchestrator: find candidate → create job → signal worker
+                </li>
+                <li>
+                  <code>convex/crons.ts</code> — daily cron 17:00 UTC (dry-run
+                  by default)
+                </li>
+                <li>
+                  <code>.env.example</code> —
+                  <code>LINKEDIN_ACCESS_TOKEN</code>,
+                  <code>LINKEDIN_PAGE_ID</code>, <code>SLACK_BOT_TOKEN</code>,
+                  <code>SLACK_CHANNEL</code>
+                </li>
+              </ul>
+            </div>
+            <p>
+              <b>Dry-run mode:</b> ON by default. Video renders + caption
+              logged, nothing posted. Flip
+              <span class="mono">DRY_RUN_DEFAULT</span> in
+              <code>convex/autoPromote.ts</code> or pass
+              <span class="mono">{ dryRun: false }</span> to the cron to go
+              live.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <hr class="divider" />
+
+    <!-- ============================================================ ARCHITECTURE -->
+    <section id="arch">
+      <p class="part-label">Wiring</p>
+      <h2>Architecture — Convex + VPS worker</h2>
+      <p class="sub">
+        Convex is the brain (data, validation, job queue, cron). The VPS worker
+        is the hands (Playwright capture + Remotion render + LinkedIn/Slack
+        post) — because Convex can't run headless Chrome or long renders.
+      </p>
+
+      <div class="arch">
+        <pre><span class="x">┌─────────────────────────────────────────────────────────────┐</span>
+<span class="x">│</span>                     <span class="a">CONVEX (database)</span>                        <span class="x">│</span>
+<span class="x">│</span>                                                              <span class="x">│</span>
+<span class="x">│</span>  <span class="a">sessions</span> ──── <span class="m">dwellEvents</span> ──── <span class="m">dwellAggregates</span>              <span class="x">│</span>
+<span class="x">│</span>     │              │                  │                      <span class="x">│</span>
+<span class="x">│</span>     │         (recordDwell)      (validated = true)          <span class="x">│</span>
+<span class="x">│</span>     │                                     │                  <span class="x">│</span>
+<span class="x">│</span>     │                              <span class="g">getBestUnposted</span>           <span class="x">│</span>
+<span class="x">│</span>     │                                     │                  <span class="x">│</span>
+<span class="x">│</span>     └────────────────────────── <span class="g">videoJobs</span>                   <span class="x">│</span>
+<span class="x">│</span>                                    │                         <span class="x">│</span>
+<span class="x">│</span>                              (queued → rendering →           <span class="x">│</span>
+<span class="x">│</span>                               rendered → posted)             <span class="x">│</span>
+<span class="x">└────────────────────────────────────┬─────────────────────────┘</span>
+<span class="x">                                     │</span>
+<span class="x">                          ┌──────────┴──────────┐</span>
+<span class="x">                          │</span>  <span class="a">Convex Cron</span>         <span class="x">│</span>
+<span class="x">                          │</span>  (daily 17:00 UTC)   <span class="x">│</span>
+<span class="x">                          │</span>  <span class="g">runAutoPromote</span>      <span class="x">│</span>
+<span class="x">                          └──────────┬──────────┘</span>
+<span class="x">                                     │ creates job</span>
+<span class="x">                                     ▼</span>
+<span class="x">┌─────────────────────────────────────────────────────────────┐</span>
+<span class="x">│</span>                   <span class="a">VPS RENDER WORKER</span>                          <span class="x">│</span>
+<span class="x">│</span>                   <span class="x">(exodus or local)</span>                          <span class="x">│</span>
+<span class="x">│</span>                                                              <span class="x">│</span>
+<span class="x">│</span>  Polls Convex (30s) → finds queued job →                     <span class="x">│</span>
+<span class="x">│</span>  <span class="m">Playwright capture</span> (real gen flow + site scroll) →     <span class="x">│</span>
+<span class="x">│</span>  <span class="m">Remotion render</span> → MP4 → <span class="m">LinkedIn + Slack thread</span>      <span class="x">│</span>
+<span class="x">│</span>                                                              <span class="x">│</span>
+<span class="x">│</span>  <code>packages/ship-fast-video/src/render-worker.ts</code>               <span class="x">│</span>
+<span class="x">└─────────────────────────────────────────────────────────────┘</span></pre>
+      </div>
+
+      <div class="block">
+        <div class="block-head">
+          <h3>Job state machine</h3>
+          <span class="count">videoJobs.status</span>
+        </div>
+        <div class="block-body">
+          <ul>
+            <li>
+              <span class="pill note">queued</span> — cron created the job,
+              waiting for a worker
+            </li>
+            <li>
+              <span class="pill note">rendering</span> — worker picked it up,
+              Remotion running
+            </li>
+            <li>
+              <span class="pill done">rendered</span> — MP4 on disk, ready to
+              post (or dry-run stop)
+            </li>
+            <li>
+              <span class="pill done">posted</span> — live on LinkedIn + Slack
+              thread, <span class="mono">linkedinPostUrn</span> + Slack
+              permalink stored
+            </li>
+            <li>
+              <span class="pill gate">failed</span> — error captured in
+              <span class="mono">errorMessage</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <hr class="divider" />
+
+    <!-- ============================================================ ACTIVATE -->
+    <section id="activate">
+      <p class="part-label">Operate</p>
+      <h2>How to activate — step by step</h2>
+      <p class="sub">
+        Dry-run by default. Each step is a single command or config change — no
+        silent handoffs.
+      </p>
+
+      <div class="block">
+        <div class="block-head">
+          <h3>Activation sequence</h3>
+          <span class="count">7 steps</span>
+        </div>
+        <div class="block-body">
+          <ul>
+            <li>
+              <b>1 · Run Convex dev</b> —
+              <span class="mono">bun run dev</span> → generates types + pushes
+              schema (creates <span class="mono">dwellEvents</span>,
+              <span class="mono">dwellAggregates</span>,
+              <span class="mono">videoJobs</span>).
+            </li>
+            <li>
+              <b>2 · Dwell telemetry starts immediately</b> — visitors to
+              generated sites send anonymous dwell events via the beacon. No
+              config needed.
+            </li>
+            <li>
+              <b>3 · Wait for validated sessions</b> — once a session has 3+
+              visitors with 30s+ median dwell, it's marked validated.
+            </li>
+            <li>
+              <b>4 · Set up LinkedIn</b> (when ready to go live):
+              <ul>
+                <li>
+                  Create a LinkedIn app at
+                  <a href="https://www.linkedin.com/developers/apps"
+                    >developers/apps</a
+                  >
+                </li>
+                <li>
+                  Request Community Management API product (requires review)
+                </li>
+                <li>
+                  Get OAuth2 token with
+                  <span class="mono">w_organization_social</span> scope
+                </li>
+                <li>
+                  Set <span class="mono">LINKEDIN_ACCESS_TOKEN</span> +
+                  <span class="mono">LINKEDIN_PAGE_ID</span> env vars
+                </li>
+              </ul>
+            </li>
+            <li>
+              <b>5 · Start the VPS render worker</b> —
+              <span class="mono"
+                >CONVEX_URL=&lt;url&gt; bun run
+                packages/ship-fast-video/src/render-worker.ts</span
+              >
+            </li>
+            <li>
+              <b>6 · Dry-run first</b> — cron runs dry-run by default. Check
+              Convex logs to see which sessions are selected and what
+              videos/captions are produced.
+            </li>
+            <li>
+              <b>7 · Go live</b> — flip
+              <span class="mono">DRY_RUN_DEFAULT</span> to
+              <span class="mono">false</span> in
+              <code>convex/autoPromote.ts</code> and redeploy Convex.
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout magenta">
+        <h4>Env vars required</h4>
+        <ul>
+          <li>
+            <span class="mono">CONVEX_URL</span> — Convex deployment URL
+            (worker)
+          </li>
+          <li>
+            <span class="mono">LINKEDIN_ACCESS_TOKEN</span> — OAuth2 token (only
+            for live posts)
+          </li>
+          <li>
+            <span class="mono">LINKEDIN_PAGE_ID</span> — LinkedIn page ID (only
+            for live posts)
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <hr class="divider" />
+
+    <!-- ============================================================ FUTURE WORK -->
+    <section id="future">
+      <p class="part-label">Not done</p>
+      <h2>Future work — four items</h2>
+      <p class="sub">
+        What's shipped is the minimum viable flywheel. Items 1 and 2 are now
+        done — the video captures the real generated site and real screenshots
+        via Playwright. Four gaps remain.
+      </p>
+
+      <div class="phasegrid">
+        <div class="phase">
+          <div class="phase-head">
+            <span class="phase-num">1</span>
+            <h3 class="phase-title">Real site sections in video</h3>
+            <span class="phase-status done">✅ done</span>
+          </div>
+          <div class="phase-body">
+            <p>
+              <b>Done.</b> The video now captures the real generated site via
+              <span class="mono">/api/sessions/:sessionId/preview-raw</span>
+              and scrolls it top-to-bottom. No mock sections — the actual
+              generated HTML is screenshot-stitched into the video.
+            </p>
+          </div>
+        </div>
+
+        <div class="phase">
+          <div class="phase-head">
+            <span class="phase-num">2</span>
+            <h3 class="phase-title">Real screenshot in video</h3>
+            <span class="phase-status done">✅ done</span>
+          </div>
+          <div class="phase-body">
+            <p>
+              <b>Done.</b> Real screenshots are captured via Playwright
+              screenshot stitching — 240 frames of the actual generated site
+              scrolling from top to bottom. No mock browser.
+            </p>
+          </div>
+        </div>
+
+        <div class="phase">
+          <div class="phase-head">
+            <span class="phase-num">3</span>
+            <h3 class="phase-title">LinkedIn OAuth flow</h3>
+            <span class="phase-status todo">TODO</span>
+          </div>
+          <div class="phase-body">
+            <p>
+              Currently requires a pre-obtained access token. Should build the
+              3-legged OAuth flow with token refresh so it survives token expiry
+              without manual intervention.
+            </p>
+          </div>
+        </div>
+
+        <div class="phase">
+          <div class="phase-head">
+            <span class="phase-num">4</span>
+            <h3 class="phase-title">Multi-platform posting</h3>
+            <span class="phase-status todo">TODO</span>
+          </div>
+          <div class="phase-body">
+            <p>
+              Only LinkedIn today. Add X, Reddit, TikTok (vertical reframe). The
+              arsenal's direction A calls for 3–5 clips/wk across
+              TikTok/Reels/Shorts — this is the plumbing for it.
+            </p>
+          </div>
+        </div>
+
+        <div class="phase">
+          <div class="phase-head">
+            <span class="phase-num">5</span>
+            <h3 class="phase-title">A/B test video styles</h3>
+            <span class="phase-status todo">TODO</span>
+          </div>
+          <div class="phase-body">
+            <p>
+              Multiple Remotion compositions, test which drives more traffic
+              back. The current single composition is the baseline, not the
+              final form.
+            </p>
+          </div>
+        </div>
+
+        <div class="phase">
+          <div class="phase-head">
+            <span class="phase-num">6</span>
+            <h3 class="phase-title">RAG feedback loop</h3>
+            <span class="phase-status todo">TODO</span>
+          </div>
+          <div class="phase-body">
+            <p>
+              Feed the validated (prompt, result) corpus back into generation as
+              context — "layouts with X retain Y% longer." The flywheel
+              currently improves <i>promotion</i>; this closes the loop back
+              into <i>product</i>.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout magenta" style="margin-top: 30px">
+        <h4>The one-line thesis</h4>
+        <p>
+          This is the launch operation's
+          <b>direction A (demo-video flywheel)</b> made autonomous. The
+          operation said "video production is nearly free for you while every
+          competitor treated it as their main cost center." This flywheel makes
+          it <i>zero</i>-touch: the product watches its own audience, picks its
+          own best demo, renders its own video, and posts it. The maker never
+          opens an editor.
+        </p>
+      </div>
+
+      <p class="srcnote">
+        <b>Sourcing:</b> compiled from
+        <code>docs/plans/auto-promote-video-flywheel.md</code> (the plan, marked
+        "Implementation Complete"), <code>convex/autoPromote.ts</code> (the
+        orchestrator), and
+        <code>packages/ship-fast-video/src/render-worker.ts</code> (the VPS
+        worker). All four phases marked ✅ in the plan; render verified at 15.6s
+        on Mac. Dry-run is the default — no live LinkedIn posts have been made
+        by the flywheel yet.
+      </p>
+    </section>
+  </div>
+</details>

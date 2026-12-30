@@ -1,0 +1,40 @@
+# The money journey: submitting a prompt produces a rendered site.
+#
+# Types nothing — the prompt arrives via `?prompt=`, the same path the gallery's
+# Remix button uses, because the homepage textarea runs a typewriter animation
+# that invalidates the element handle mid-keystroke. The submit click itself is
+# real, and so is everything after it: moderation, two candidates, craft
+# scoring, structural validation, persistence, and the handoff to the dashboard.
+#
+# Requires the journey server (`bun run journeys:server`), which supplies the
+# two things this needs and a plain dev server does not:
+#   - the journey origin in APP_ALLOWED_ORIGINS, without which this POST is
+#     rejected with 403 "Origin is not allowed." and the page silently sits
+#     still — no error, no navigation;
+#   - a local Convex backend, so there is allowance left to spend.
+#
+# The loader is deliberately not asserted: it is transient and only mounts on
+# the submit path, so catching it is a race. The destination is the contract.
+appId: ship-fast
+url: ${APP_URL}?prompt=A%20neighbourhood%20bakery%20website%20with%20online%20ordering%20and%20a%20seasonal%20menu
+tags:
+  - generation
+  - anonymous
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: 'submit-btn'
+    timeout: 30000
+- tapOn:
+    id: 'submit-btn'
+- extendedWaitUntil:
+    visible:
+      id: 'dashboard-wrap'
+    timeout: 90000
+# Only mounts once there is a renderable artifact, so this separates
+# "navigated" from "actually generated something".
+- extendedWaitUntil:
+    visible:
+      id: 'preview-device-frame'
+    timeout: 90000

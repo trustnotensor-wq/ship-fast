@@ -1,0 +1,29 @@
+# A completed generation renders its preview in the dashboard.
+#
+# The session is produced by `journey-seed.ts --with-session`, which posts to
+# the same public API the UI calls. The engine runs its real pipeline —
+# moderation, two candidates, craft scoring, structural validation — against
+# the local mock provider, so the artefact is genuine and the run costs nothing.
+#
+# It does NOT click the homepage Generate button: that submit does not fire
+# under automation (see tests/maestro/JOURNEY-TESTING-STATUS.md), so the flow would
+# be testing the harness rather than the product.
+appId: ship-fast
+url: ${APP_URL}generate/${SESSION_ID}/
+tags:
+  - generation
+  - authenticated
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: 'dashboard-wrap'
+    timeout: 60000
+- assertVisible:
+    id: 'preview-stage'
+# The device frame only mounts once there is a renderable artifact, so this
+# distinguishes "dashboard loaded" from "preview actually rendered".
+- assertVisible:
+    id: 'preview-device-frame'
+- assertVisible:
+    id: 'preview-device-shell'

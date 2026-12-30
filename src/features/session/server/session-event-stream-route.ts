@@ -1,0 +1,183 @@
+import { api } from '../../../../convex/_generated/api'
+import { createRuntimeConvexHttpClient } from '@/shared/convex/http-client'
+
+type GenerationEvent = {
+  _id?: string
+  eventType: string
+  message?: string
+  previewVersion?: number
+  createdAt: number
+  elapsedMs?: number
+  cost?: number
+  provider?: string
+  error?: string
+  quotaHit?: boolean
+  cacheHit?: boolean
+}
+
+type EventStreamData = {
+  cursor?: number
+  events: GenerationEvent[]
+  session: { sessionId: string }
+} | null
+
+type SessionEventStreamConvexClient = {
+  query: (
+    query: unknown,
+    args: Record<string, unknown>,
+  ) => Promise<EventStreamData>
+  setAuth?: (token: string) => void
+}
+
+function parseSince(request: Request): number | undefined {
+  const url = new URL(request.url)
+  const raw =
+    url.searchParams.get('since') ?? request.headers.get('Last-Event-ID')
+  if (raw === null) return undefined
+
+  const parsed = Number(raw)
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined
+}
+
+function getOwnerSecret(request: Request): string | undefined {
+  return request.headers.get('x-ship-fast-owner-secret') ?? undefined
+}
+
+function getBearerToken(request: Request): string | null {
+  const auth = request.headers.get('authorization') ?? ''
+  const match = auth.match(/^Bearer\s+(.+)$/i)
+  return match?.[1]?.trim() || null
+}
+
+function sseLine(field: string, value: string) {
+  return `${field}: ${value.replace(/\r?\n/g, '\n')}\n`
+}
+
+/**
+ * Convex already strips `cost`, `provider`, and raw `error` text for
+ * non-privileged viewers. The SSE payload additionally never carries `cost` or
+ * `provider` for *any* viewer: no client reads them, so emitting them would be
+ * unit-economics and vendor-routing detail on the wire for no benefit. This is
+ * a second, independent guarantee — a regression in the Convex boundary alone
+ * cannot leak them here.
+ */
+function serializeSseEvent(event: GenerationEvent): string {
+  const payload = {
+    type: event.eventType,
+    eventType: event.eventType,
+    message: event.message,
+    previewVersion: event.previewVersion,
+    createdAt: event.createdAt,
+    elapsedMs: event.elapsedMs,
+    error: event.error,
+    quotaHit: event.quotaHit,
+    cacheHit: event.cacheHit,
+  }
+
+  return [
+    sseLine('id', String(event.createdAt)),
+    sseLine('event', event.eventType),
+    sseLine('data', JSON.stringify(payload)),
+    '\n',
+  ].join('')
+}
+
+function createSseResponse(body: string, init?: ResponseInit) {
+  return new Response(body, {
+    ...init,
+    headers: {
+      'Cache-Control': 'no-cache, no-transform',
+      Connection: 'keep-alive',
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      ...init?.headers,
+    },
+  })
+}
+
+export async function createSessionEventStreamResponse(
+  sessionId: string,
+  request: Request,
+  clientOverride?: SessionEventStreamConvexClient,
+): Promise<Response> {
+  try {
+    const client =
+      clientOverride ??
+      (createRuntimeConvexHttpClient() as unknown as SessionEventStreamConvexClient)
+    const token = getBearerToken(request)
+    if (token !== null) client.setAuth?.(token)
+    const anonymousOwnerSecret = getOwnerSecret(request)
+    const data = await client.query(api.sessions.getEventStream, {
+      lookup: sessionId,
+      since: parseSince(request),
+      ...(anonymousOwnerSecret === undefined ? {} : { anonymousOwnerSecret }),
+    })
+
+    if (data === null) {
+      return createSseResponse(
+        [
+          sseLine('event', 'error'),
+          sseLine('data', JSON.stringify({ error: 'Session not found' })),
+          '\n',
+        ].join(''),
+        { status: 404 },
+      )
+    }
+
+    if (
+      !data.session ||
+      typeof data.session.sessionId !== 'string' ||
+      !Array.isArray(data.events)
+    ) {
+      return createSseResponse(
+        [
+          sseLine('event', 'error'),
+          sseLine(
+            'data',
+            JSON.stringify({ error: 'Unable to load session events.' }),
+          ),
+          '\n',
+        ].join(''),
+        { status: 502 },
+      )
+    }
+
+    const events = data.events
+    const replay = events.map(serializeSseEvent).join('')
+    const cursor = data.cursor ?? parseSince(request) ?? Date.now()
+    const heartbeatKeepAlive = `: heartbeat keep-alive ${Date.now()}\n`
+    const replayComplete = [
+      sseLine('id', String(cursor)),
+      sseLine('event', 'replay_complete'),
+      sseLine(
+        'data',
+        JSON.stringify({
+          sessionId: data.session.sessionId,
+          cursor,
+          count: events.length,
+        }),
+      ),
+      '\n',
+    ].join('')
+
+    return createSseResponse(`${heartbeatKeepAlive}${replay}${replayComplete}`)
+  } catch (error) {
+    const isForbidden =
+      error instanceof Error &&
+      typeof (error as { data?: { code?: string } }).data?.code === 'string' &&
+      (error as unknown as { data: { code: string } }).data.code === 'FORBIDDEN'
+
+    return createSseResponse(
+      [
+        sseLine('event', 'error'),
+        sseLine(
+          'data',
+          JSON.stringify({
+            error: 'Unable to load session events.',
+          }),
+        ),
+        '\n',
+      ].join(''),
+      { status: isForbidden ? 403 : 500 },
+    )
+  }
+}

@@ -1,0 +1,519 @@
+/* Generated previews use Tailwind spacing utilities; keep them above app resets/layers. */
+.genui-preview {
+  scrollbar-color: transparent transparent;
+  scrollbar-width: none;
+}
+
+.genui-preview::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  background: transparent;
+}
+
+.genui-preview .m-0 {
+  margin: 0 !important;
+}
+.genui-preview .m-1 {
+  margin: 0.25rem !important;
+}
+.genui-preview .m-2 {
+  margin: 0.5rem !important;
+}
+.genui-preview .m-3 {
+  margin: 0.75rem !important;
+}
+.genui-preview .m-4 {
+  margin: 1rem !important;
+}
+.genui-preview .m-6 {
+  margin: 1.5rem !important;
+}
+.genui-preview .m-8 {
+  margin: 2rem !important;
+}
+.genui-preview .m-10 {
+  margin: 2.5rem !important;
+}
+.genui-preview .m-12 {
+  margin: 3rem !important;
+}
+.genui-preview .m-16 {
+  margin: 4rem !important;
+}
+.genui-preview .mx-auto {
+  margin-inline: auto !important;
+}
+.genui-preview .mx-0 {
+  margin-inline: 0 !important;
+}
+.genui-preview .mx-1 {
+  margin-inline: 0.25rem !important;
+}
+.genui-preview .mx-2 {
+  margin-inline: 0.5rem !important;
+}
+.genui-preview .mx-3 {
+  margin-inline: 0.75rem !important;
+}
+.genui-preview .mx-4 {
+  margin-inline: 1rem !important;
+}
+.genui-preview .mx-6 {
+  margin-inline: 1.5rem !important;
+}
+.genui-preview .mx-8 {
+  margin-inline: 2rem !important;
+}
+.genui-preview .my-0 {
+  margin-block: 0 !important;
+}
+.genui-preview .my-1 {
+  margin-block: 0.25rem !important;
+}
+.genui-preview .my-2 {
+  margin-block: 0.5rem !important;
+}
+.genui-preview .my-3 {
+  margin-block: 0.75rem !important;
+}
+.genui-preview .my-4 {
+  margin-block: 1rem !important;
+}
+.genui-preview .my-6 {
+  margin-block: 1.5rem !important;
+}
+.genui-preview .my-8 {
+  margin-block: 2rem !important;
+}
+.genui-preview .my-10 {
+  margin-block: 2.5rem !important;
+}
+.genui-preview .my-12 {
+  margin-block: 3rem !important;
+}
+.genui-preview .my-16 {
+  margin-block: 4rem !important;
+}
+.genui-preview .mt-0 {
+  margin-top: 0 !important;
+}
+.genui-preview .mt-1 {
+  margin-top: 0.25rem !important;
+}
+.genui-preview .mt-2 {
+  margin-top: 0.5rem !important;
+}
+.genui-preview .mt-3 {
+  margin-top: 0.75rem !important;
+}
+.genui-preview .mt-4 {
+  margin-top: 1rem !important;
+}
+.genui-preview .mt-6 {
+  margin-top: 1.5rem !important;
+}
+.genui-preview .mt-8 {
+  margin-top: 2rem !important;
+}
+.genui-preview .mt-10 {
+  margin-top: 2.5rem !important;
+}
+.genui-preview .mt-12 {
+  margin-top: 3rem !important;
+}
+.genui-preview .mt-16 {
+  margin-top: 4rem !important;
+}
+.genui-preview .mr-0 {
+  margin-right: 0 !important;
+}
+.genui-preview .mr-1 {
+  margin-right: 0.25rem !important;
+}
+.genui-preview .mr-2 {
+  margin-right: 0.5rem !important;
+}
+.genui-preview .mr-3 {
+  margin-right: 0.75rem !important;
+}
+.genui-preview .mr-4 {
+  margin-right: 1rem !important;
+}
+.genui-preview .mr-6 {
+  margin-right: 1.5rem !important;
+}
+.genui-preview .mr-8 {
+  margin-right: 2rem !important;
+}
+.genui-preview .mb-0 {
+  margin-bottom: 0 !important;
+}
+.genui-preview .mb-1 {
+  margin-bottom: 0.25rem !important;
+}
+.genui-preview .mb-2 {
+  margin-bottom: 0.5rem !important;
+}
+.genui-preview .mb-3 {
+  margin-bottom: 0.75rem !important;
+}
+.genui-preview .mb-4 {
+  margin-bottom: 1rem !important;
+}
+.genui-preview .mb-6 {
+  margin-bottom: 1.5rem !important;
+}
+.genui-preview .mb-8 {
+  margin-bottom: 2rem !important;
+}
+.genui-preview .mb-10 {
+  margin-bottom: 2.5rem !important;
+}
+.genui-preview .mb-12 {
+  margin-bottom: 3rem !important;
+}
+.genui-preview .mb-16 {
+  margin-bottom: 4rem !important;
+}
+.genui-preview .ml-0 {
+  margin-left: 0 !important;
+}
+.genui-preview .ml-1 {
+  margin-left: 0.25rem !important;
+}
+.genui-preview .ml-2 {
+  margin-left: 0.5rem !important;
+}
+.genui-preview .ml-3 {
+  margin-left: 0.75rem !important;
+}
+.genui-preview .ml-4 {
+  margin-left: 1rem !important;
+}
+.genui-preview .ml-6 {
+  margin-left: 1.5rem !important;
+}
+.genui-preview .ml-8 {
+  margin-left: 2rem !important;
+}
+.genui-preview .p-0 {
+  padding: 0 !important;
+}
+.genui-preview .p-1 {
+  padding: 0.25rem !important;
+}
+.genui-preview .p-2 {
+  padding: 0.5rem !important;
+}
+.genui-preview .p-3 {
+  padding: 0.75rem !important;
+}
+.genui-preview .p-4 {
+  padding: 1rem !important;
+}
+.genui-preview .p-5 {
+  padding: 1.25rem !important;
+}
+.genui-preview .p-6 {
+  padding: 1.5rem !important;
+}
+.genui-preview .p-8 {
+  padding: 2rem !important;
+}
+.genui-preview .p-10 {
+  padding: 2.5rem !important;
+}
+.genui-preview .p-12 {
+  padding: 3rem !important;
+}
+.genui-preview .p-16 {
+  padding: 4rem !important;
+}
+.genui-preview .px-0 {
+  padding-inline: 0 !important;
+}
+.genui-preview .px-1 {
+  padding-inline: 0.25rem !important;
+}
+.genui-preview .px-2 {
+  padding-inline: 0.5rem !important;
+}
+.genui-preview .px-3 {
+  padding-inline: 0.75rem !important;
+}
+.genui-preview .px-4 {
+  padding-inline: 1rem !important;
+}
+.genui-preview .px-5 {
+  padding-inline: 1.25rem !important;
+}
+.genui-preview .px-6 {
+  padding-inline: 1.5rem !important;
+}
+.genui-preview .px-8 {
+  padding-inline: 2rem !important;
+}
+.genui-preview .px-10 {
+  padding-inline: 2.5rem !important;
+}
+.genui-preview .px-12 {
+  padding-inline: 3rem !important;
+}
+.genui-preview .px-16 {
+  padding-inline: 4rem !important;
+}
+.genui-preview .py-0 {
+  padding-block: 0 !important;
+}
+.genui-preview .py-1 {
+  padding-block: 0.25rem !important;
+}
+.genui-preview .py-2 {
+  padding-block: 0.5rem !important;
+}
+.genui-preview .py-3 {
+  padding-block: 0.75rem !important;
+}
+.genui-preview .py-4 {
+  padding-block: 1rem !important;
+}
+.genui-preview .py-5 {
+  padding-block: 1.25rem !important;
+}
+.genui-preview .py-6 {
+  padding-block: 1.5rem !important;
+}
+.genui-preview .py-8 {
+  padding-block: 2rem !important;
+}
+.genui-preview .py-10 {
+  padding-block: 2.5rem !important;
+}
+.genui-preview .py-12 {
+  padding-block: 3rem !important;
+}
+.genui-preview .py-16 {
+  padding-block: 4rem !important;
+}
+.genui-preview .py-20 {
+  padding-block: 5rem !important;
+}
+.genui-preview .py-24 {
+  padding-block: 6rem !important;
+}
+.genui-preview .pt-0 {
+  padding-top: 0 !important;
+}
+.genui-preview .pt-1 {
+  padding-top: 0.25rem !important;
+}
+.genui-preview .pt-2 {
+  padding-top: 0.5rem !important;
+}
+.genui-preview .pt-3 {
+  padding-top: 0.75rem !important;
+}
+.genui-preview .pt-4 {
+  padding-top: 1rem !important;
+}
+.genui-preview .pt-6 {
+  padding-top: 1.5rem !important;
+}
+.genui-preview .pt-8 {
+  padding-top: 2rem !important;
+}
+.genui-preview .pt-10 {
+  padding-top: 2.5rem !important;
+}
+.genui-preview .pt-12 {
+  padding-top: 3rem !important;
+}
+.genui-preview .pt-16 {
+  padding-top: 4rem !important;
+}
+.genui-preview .pr-0 {
+  padding-right: 0 !important;
+}
+.genui-preview .pr-1 {
+  padding-right: 0.25rem !important;
+}
+.genui-preview .pr-2 {
+  padding-right: 0.5rem !important;
+}
+.genui-preview .pr-3 {
+  padding-right: 0.75rem !important;
+}
+.genui-preview .pr-4 {
+  padding-right: 1rem !important;
+}
+.genui-preview .pr-6 {
+  padding-right: 1.5rem !important;
+}
+.genui-preview .pr-8 {
+  padding-right: 2rem !important;
+}
+.genui-preview .pr-10 {
+  padding-right: 2.5rem !important;
+}
+.genui-preview .pr-12 {
+  padding-right: 3rem !important;
+}
+.genui-preview .pr-16 {
+  padding-right: 4rem !important;
+}
+.genui-preview .pb-0 {
+  padding-bottom: 0 !important;
+}
+.genui-preview .pb-1 {
+  padding-bottom: 0.25rem !important;
+}
+.genui-preview .pb-2 {
+  padding-bottom: 0.5rem !important;
+}
+.genui-preview .pb-3 {
+  padding-bottom: 0.75rem !important;
+}
+.genui-preview .pb-4 {
+  padding-bottom: 1rem !important;
+}
+.genui-preview .pb-6 {
+  padding-bottom: 1.5rem !important;
+}
+.genui-preview .pb-8 {
+  padding-bottom: 2rem !important;
+}
+.genui-preview .pb-10 {
+  padding-bottom: 2.5rem !important;
+}
+.genui-preview .pb-12 {
+  padding-bottom: 3rem !important;
+}
+.genui-preview .pb-16 {
+  padding-bottom: 4rem !important;
+}
+.genui-preview .pl-0 {
+  padding-left: 0 !important;
+}
+.genui-preview .pl-1 {
+  padding-left: 0.25rem !important;
+}
+.genui-preview .pl-2 {
+  padding-left: 0.5rem !important;
+}
+.genui-preview .pl-3 {
+  padding-left: 0.75rem !important;
+}
+.genui-preview .pl-4 {
+  padding-left: 1rem !important;
+}
+.genui-preview .pl-6 {
+  padding-left: 1.5rem !important;
+}
+.genui-preview .pl-8 {
+  padding-left: 2rem !important;
+}
+.genui-preview .pl-10 {
+  padding-left: 2.5rem !important;
+}
+.genui-preview .pl-12 {
+  padding-left: 3rem !important;
+}
+.genui-preview .pl-16 {
+  padding-left: 4rem !important;
+}
+.genui-preview .space-y-1 > :not(:last-child) {
+  margin-bottom: 0.25rem !important;
+}
+.genui-preview .space-y-2 > :not(:last-child) {
+  margin-bottom: 0.5rem !important;
+}
+.genui-preview .space-y-3 > :not(:last-child) {
+  margin-bottom: 0.75rem !important;
+}
+.genui-preview .space-y-4 > :not(:last-child) {
+  margin-bottom: 1rem !important;
+}
+.genui-preview .space-y-6 > :not(:last-child) {
+  margin-bottom: 1.5rem !important;
+}
+.genui-preview .space-y-8 > :not(:last-child) {
+  margin-bottom: 2rem !important;
+}
+.genui-preview .space-x-1 > :not(:last-child) {
+  margin-right: 0.25rem !important;
+}
+.genui-preview .space-x-2 > :not(:last-child) {
+  margin-right: 0.5rem !important;
+}
+.genui-preview .space-x-3 > :not(:last-child) {
+  margin-right: 0.75rem !important;
+}
+.genui-preview .space-x-4 > :not(:last-child) {
+  margin-right: 1rem !important;
+}
+.genui-preview .space-x-6 > :not(:last-child) {
+  margin-right: 1.5rem !important;
+}
+.genui-preview .space-x-8 > :not(:last-child) {
+  margin-right: 2rem !important;
+}
+
+@media (min-width: 40rem) {
+  .genui-preview .sm\:px-4 {
+    padding-inline: 1rem !important;
+  }
+  .genui-preview .sm\:px-6 {
+    padding-inline: 1.5rem !important;
+  }
+  .genui-preview .sm\:px-8 {
+    padding-inline: 2rem !important;
+  }
+  .genui-preview .sm\:py-16 {
+    padding-block: 4rem !important;
+  }
+  .genui-preview .sm\:py-20 {
+    padding-block: 5rem !important;
+  }
+}
+
+@media (min-width: 48rem) {
+  .genui-preview .md\:px-4 {
+    padding-inline: 1rem !important;
+  }
+  .genui-preview .md\:px-6 {
+    padding-inline: 1.5rem !important;
+  }
+  .genui-preview .md\:px-8 {
+    padding-inline: 2rem !important;
+  }
+  .genui-preview .md\:py-16 {
+    padding-block: 4rem !important;
+  }
+  .genui-preview .md\:py-20 {
+    padding-block: 5rem !important;
+  }
+  .genui-preview .md\:py-24 {
+    padding-block: 6rem !important;
+  }
+}
+
+@media (min-width: 64rem) {
+  .genui-preview .lg\:px-6 {
+    padding-inline: 1.5rem !important;
+  }
+  .genui-preview .lg\:px-8 {
+    padding-inline: 2rem !important;
+  }
+  .genui-preview .lg\:px-12 {
+    padding-inline: 3rem !important;
+  }
+  .genui-preview .lg\:py-16 {
+    padding-block: 4rem !important;
+  }
+  .genui-preview .lg\:py-20 {
+    padding-block: 5rem !important;
+  }
+  .genui-preview .lg\:py-24 {
+    padding-block: 6rem !important;
+  }
+}

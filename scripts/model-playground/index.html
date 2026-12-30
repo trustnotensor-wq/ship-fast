@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Model playground</title>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        background: #0b0b0d;
+        color: #e8e8ea;
+        font:
+          13px/1.4 ui-sans-serif,
+          system-ui,
+          sans-serif;
+      }
+      header {
+        display: flex;
+        gap: 8px;
+        padding: 10px;
+        border-bottom: 1px solid #222;
+        align-items: center;
+      }
+      #prompt {
+        flex: 1;
+        background: #151518;
+        color: inherit;
+        border: 1px solid #2a2a30;
+        border-radius: 6px;
+        padding: 8px 10px;
+        font: inherit;
+      }
+      button,
+      select {
+        background: #1d1d22;
+        color: inherit;
+        border: 1px solid #2f2f37;
+        border-radius: 6px;
+        padding: 7px 12px;
+        font: inherit;
+        cursor: pointer;
+      }
+      button.primary {
+        background: #3b5bff;
+        border-color: #3b5bff;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      main {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1px;
+        background: #222;
+        min-height: 0;
+      }
+      .pane {
+        display: flex;
+        flex-direction: column;
+        background: #0b0b0d;
+        min-height: 0;
+      }
+      .bar {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        padding: 8px 10px;
+        border-bottom: 1px solid #222;
+      }
+      .bar .name {
+        flex: 1;
+        font-weight: 600;
+      }
+      .bar .meta {
+        color: #8a8a93;
+        font-variant-numeric: tabular-nums;
+      }
+      .bar select {
+        max-width: 260px;
+      }
+      iframe {
+        flex: 1;
+        width: 100%;
+        border: 0;
+        background: #fff;
+        min-height: 0;
+      }
+      footer {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 8px 10px;
+        border-top: 1px solid #222;
+        color: #8a8a93;
+      }
+      footer .spacer {
+        flex: 1;
+      }
+      label {
+        display: flex;
+        gap: 5px;
+        align-items: center;
+      }
+      .err {
+        color: #ff7b7b;
+        padding: 12px;
+        white-space: pre-wrap;
+      }
+      ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: transparent;
+        border-radius: 4px;
+      }
+      .scrolling::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.24);
+      }
+      * {
+        scrollbar-width: thin;
+        scrollbar-color: transparent transparent;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <input
+        id="prompt"
+        placeholder="Describe a website…"
+        value="A boutique specialty coffee roaster in Lisbon with a subscription"
+      />
+      <label><input type="checkbox" id="blind" /> blind</label>
+      <button class="primary" id="go">Generate both</button>
+    </header>
+    <main>
+      <section class="pane" id="p0">
+        <div class="bar">
+          <select class="model"></select
+          ><select class="prov"></select
+          ><span class="name"></span><span class="meta"></span>
+        </div>
+        <iframe sandbox="allow-scripts allow-same-origin"></iframe>
+      </section>
+      <section class="pane" id="p1">
+        <div class="bar">
+          <select class="model"></select
+          ><select class="prov"></select
+          ><span class="name"></span><span class="meta"></span>
+        </div>
+        <iframe sandbox="allow-scripts allow-same-origin"></iframe>
+      </section>
+    </main>
+    <footer>
+      <button id="w0" disabled>◀ Left is better</button>
+      <button id="w1" disabled>Right is better ▶</button>
+      <span class="spacer"></span>
+      <span id="tally"></span>
+    </footer>
+    <script type="module">
+      const $ = (s, r = document) => r.querySelector(s)
+      const DEFAULTS = [
+        'deepseek/deepseek-v4.1-flash-1017',
+        'alibaba/qwen3.8-27b',
+      ]
+      const state = [null, null] // { model } actually shown in each pane
+      let current = null
+      const price = {}
+
+      const models = await (await fetch('/api/models')).json()
+      const wanted = models.filter((m) => DEFAULTS.includes(m.id))
+      for (const m of models) price[m.id] = m
+      const PROVIDER = {
+        'deepseek/deepseek-v4.1-flash-1017': 'baseten',
+        'alibaba/qwen3.8-27b': 'cerebras',
+      }
+      const loadProviders = async (pane) => {
+        const model = $('.model', pane).value,
+          prov = $('.prov', pane)
+        const eps = await (await fetch('/api/endpoints?model=' + model)).json()
+        prov.innerHTML = eps
+          .map(
+            (e) =>
+              `<option value="${e.provider}">${e.provider} ($${e.inUsd.toFixed(2)}/$${e.outUsd.toFixed(2)})</option>`,
+          )
+          .join('')
+        prov.value = eps.some((e) => e.provider === PROVIDER[model])
+          ? PROVIDER[model]
+          : eps[0]?.provider
+      }
+      for (const [i, pane] of [$('#p0'), $('#p1')].entries()) {
+        const sel = $('.model', pane)
+        sel.innerHTML = wanted
+          .map((m) => `<option value="${m.id}">${m.id}</option>`)
+          .join('')
+        sel.value = DEFAULTS[i]
+        sel.onchange = () => loadProviders(pane)
+        await loadProviders(pane)
+      }
+
+      // scrollbars appear only while scrolling
+      addEventListener(
+        'scroll',
+        (e) => {
+          const el =
+            e.target.nodeType === 9 ? document.documentElement : e.target
+          el.classList?.add('scrolling')
+          clearTimeout(el._t)
+          el._t = setTimeout(() => el.classList.remove('scrolling'), 1000)
+        },
+        true,
+      )
+
+      const label = (s) => `${s.model}@${s.provider}`
+      const reveal = () =>
+        state.forEach((s, i) => {
+          if (s) $('.name', $(`#p${i}`)).textContent = label(s)
+        })
+
+      const run = async (i, prompt, { model, provider }) => {
+        const pane = $(`#p${i}`),
+          meta = $('.meta', pane),
+          frame = $('iframe', pane)
+        $('.name', pane).textContent = $('#blind').checked
+          ? `Model ${'AB'[i]}`
+          : `${model} @ ${provider}`
+        const t0 = Date.now()
+        const tick = setInterval(
+          () =>
+            (meta.textContent = `${((Date.now() - t0) / 1000).toFixed(0)}s…`),
+          500,
+        )
+        try {
+          const res = await fetch('/api/generate', {
+            method: 'POST',
+            body: JSON.stringify({ prompt, model, provider }),
+          })
+          const body = await res.json()
+          clearInterval(tick)
+          if (body.error) {
+            frame.srcdoc = `<pre style="color:#c00;padding:16px;white-space:pre-wrap">${body.error.replace(/</g, '&lt;')}</pre>`
+            meta.textContent = `failed ${body.sec.toFixed(0)}s`
+            return
+          }
+          frame.srcdoc = body.html
+          const u = body.usage || {}
+          const cost = u.providerCost ?? u.estimatedCost
+          meta.textContent = `${body.sec.toFixed(1)}s · ${u.outputTokens ?? '?'} out tok${cost != null ? ` · $${cost.toFixed(4)}` : ''}`
+        } catch (e) {
+          clearInterval(tick)
+          meta.textContent = 'failed'
+          frame.srcdoc = `<pre style="padding:16px">${e}</pre>`
+        }
+      }
+
+      $('#go').onclick = async () => {
+        const prompt = $('#prompt').value.trim()
+        if (!prompt) return
+        const picks = [0, 1].map((i) => ({
+          model: $(`#p${i} .model`).value,
+          provider: $(`#p${i} .prov`).value,
+        }))
+        if ($('#blind').checked && Math.random() < 0.5) picks.reverse() // hide which side is which
+        state[0] = picks[0]
+        state[1] = picks[1]
+        current = prompt
+        $('#w0').disabled = $('#w1').disabled = true
+        $('#go').disabled = true
+        await Promise.all([run(0, prompt, picks[0]), run(1, prompt, picks[1])])
+        $('#go').disabled = false
+        $('#w0').disabled = $('#w1').disabled = false
+      }
+
+      const vote = async (side) => {
+        const votes = await (
+          await fetch('/api/vote', {
+            method: 'POST',
+            body: JSON.stringify({
+              winner: label(state[side]),
+              loser: label(state[1 - side]),
+              prompt: current,
+            }),
+          })
+        ).json()
+        $('#w0').disabled = $('#w1').disabled = true
+        reveal()
+        showTally(votes)
+      }
+      $('#w0').onclick = () => vote(0)
+      $('#w1').onclick = () => vote(1)
+
+      const showTally = (votes) => {
+        const wins = {},
+          games = {}
+        for (const v of votes) {
+          wins[v.winner] = (wins[v.winner] || 0) + 1
+          for (const m of [v.winner, v.loser]) games[m] = (games[m] || 0) + 1
+        }
+        $('#tally').textContent = Object.keys(games)
+          .sort((a, b) => (wins[b] || 0) - (wins[a] || 0))
+          .map((m) => `${m.split('/')[1]} ${wins[m] || 0}/${games[m]}`)
+          .join('  ·  ')
+      }
+      showTally(await (await fetch('/api/vote')).json())
+    </script>
+  </body>
+</html>

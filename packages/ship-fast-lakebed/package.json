@@ -1,0 +1,20 @@
+{
+  "name": "@ship-fast/lakebed",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/server.ts",
+    "./auth": "./src/auth.tsx",
+    "./react": "./src/react.tsx",
+    "./server": "./src/server.ts",
+    "./test-helpers": "./src/test-helpers.ts"
+  },
+  "dependencies": {
+    "lakebed": "0.0.25"
+  },
+  "peerDependencies": {
+    "convex": "^1.41.0",
+    "react": "^19.2.0"
+  }
+}

@@ -1,0 +1,22 @@
+node_modules
+.next
+sessions
+.git
+.gitnexus
+.worktrees
+*.log
+
+# Credentials must never enter an image layer. `.pixel/actions.jsonl` stores
+# tokenised git remote URLs in plaintext; it is gitignored but a `COPY . .`
+# would still bake it in. Enumerating `.env`/`.env.local` also missed every
+# other variant, so this is a catch-all with one tracked exception.
+.pixel
+.env*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+packages/ship-fast-video/.metricool-token.json
+
+dogfood-output
